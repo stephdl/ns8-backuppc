@@ -1,7 +1,14 @@
 {
   "name": "backuppc",
   "description": {
-    "en": "BackupPC is a high-performance, enterprise-grade system for backing up desktops and laptops to a server's disk"
+    "en": "BackupPC is a high-performance, enterprise-grade system for backing up desktops and laptops to a server's disk",
+    "fr": "BackupPC est un système de sauvegarde performant, de niveau entreprise, qui sauvegarde les postes de travail et portables sur le disque d'un serveur",
+    "it": "BackupPC è un sistema di backup ad alte prestazioni, di livello enterprise, per salvare desktop e portatili sul disco di un server",
+    "de": "BackupPC ist ein leistungsstarkes Backup-System für Unternehmen, das Desktops und Laptops auf die Festplatte eines Servers sichert",
+    "es": "BackupPC es un sistema de copias de seguridad de alto rendimiento, de nivel empresarial, para respaldar equipos de escritorio y portátiles en el disco de un servidor",
+    "pt": "BackupPC é um sistema de cópias de segurança de alto desempenho, de nível empresarial, para guardar computadores de secretária e portáteis no disco de um servidor",
+    "pt_BR": "BackupPC é um sistema de backup de alto desempenho, de nível empresarial, para salvar desktops e notebooks no disco de um servidor",
+    "eu": "BackupPC errendimendu handiko babeskopia sistema da, enpresa mailakoa, mahaigaineko eta eramangarriko ordenagailuak zerbitzari baten diskoan gordetzeko"
   },
   "categories": ["storage"],
   "authors": [
