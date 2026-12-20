@@ -104,6 +104,7 @@ smoke_test() (
         sleep 1
     done
     [ "$(curl -s -o /dev/null -w '%{http_code}' -u "${user}:${pass}" "http://127.0.0.1:${port}/index.cgi")" = 200 ] || fail "Apache does not answer 200 to the basic user"
+    curl -s -u "${user}:${pass}" "http://127.0.0.1:${port}/index.cgi" | grep -q BackupPC || fail "index.cgi body has no BackupPC for the basic user"
 
     admins_are() {
         podman exec "${name}" grep -qx "\$Conf{CgiAdminUsers} = '$1';" /etc/backuppc/config.pl || fail "$2: CgiAdminUsers is not '$1'"
