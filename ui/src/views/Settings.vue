@@ -107,10 +107,12 @@
               </cv-text-input>
               <cv-text-input
                 :label="$t('settings.auth_password')"
-                placeholder="Nethesis,1234"
                 type="password"
                 v-model.trim="auth_pass"
                 class="mg-bottom"
+                :helper-text="
+                  storedBasic ? $t('settings.auth_password_keep_helper') : ''
+                "
                 :invalid-message="$t(error.auth_pass)"
                 :disabled="loading.getConfiguration || loading.configureModule"
                 ref="auth_pass"
@@ -172,7 +174,8 @@ export default {
       urlCheckInterval: null,
       host: "",
       auth_user: "backuppc",
-      auth_pass: "Nethesis,1234",
+      auth_pass: "",
+      storedBasic: false,
       ldap_domain: "",
       user_domains_list: [],
       isLetsEncryptEnabled: false,
@@ -261,7 +264,9 @@ export default {
       // a new install has no host yet, so suggest the usual AD admin group
       this.admin_group = config.host ? config.admin_group : "domain admins";
       this.auth_user = config.auth_user;
-      this.auth_pass = config.auth_pass;
+      // the password is never returned, an empty field keeps the stored one
+      this.auth_pass = "";
+      this.storedBasic = config.ldap_domain === "basic";
       this.$nextTick(() => {
         this.ldap_domain = config.ldap_domain;
       });
@@ -302,11 +307,15 @@ export default {
         }
         isValidationOk = false;
       }
-      if (this.ldap_domain === "basic" && !this.auth_pass) {
+      if (
+        this.ldap_domain === "basic" &&
+        !this.storedBasic &&
+        !this.auth_pass
+      ) {
         this.error.auth_pass = "common.required";
 
         if (isValidationOk) {
-          this.focusElement("auth_user");
+          this.focusElement("auth_pass");
         }
         isValidationOk = false;
       }
@@ -328,7 +337,10 @@ export default {
       for (const validationError of validationErrors) {
         const param = validationError.parameter;
         // set i18n error message
-        this.error[param] = this.$t("settings." + validationError.error);
+        this.error[param] =
+          validationError.error === "auth_pass_required"
+            ? "common.required"
+            : this.$t("settings." + validationError.error);
 
         if (!focusAlreadySet) {
           this.focusElement(param);
