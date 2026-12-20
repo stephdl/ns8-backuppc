@@ -14,8 +14,10 @@ Set the pool backup
     [Documentation]    Send the stored settings back with backup_pool, as the Save button does
     [Arguments]    ${enabled}
     ${config} =    Run task    module/${module_id}/get-configuration    {}
+    # No comprehension here: it would not see the Robot variables
+    ${keys} =    Evaluate    ("host", "lets_encrypt", "ldap_domain", "auth_user", "auth_pass", "admin_group", "admin_email")
     ${input} =    Evaluate
-    ...    json.dumps({k: $config[k] for k in ("host", "lets_encrypt", "ldap_domain", "auth_user", "auth_pass", "admin_group", "admin_email")} | {"backup_pool": $enabled})
+    ...    json.dumps(dict(zip($keys, map($config.get, $keys)), backup_pool=$enabled))
     ...    modules=json
     Run task    module/${module_id}/configure-module    ${input}    decode_json=${FALSE}
     Wait Until Keyword Succeeds    90 seconds    3 seconds    Services are active
@@ -46,12 +48,16 @@ Run the cluster backup
     Should Be Equal As Integers    ${rc}    0
 
 Volumes of the last snapshot
+    [Documentation]    The volume entries of the snapshot. The header line lists the paths of
+    ...                state-include.conf, data included, so only entries count.
+    # A path filter on ls gave the header only, so list it all and keep the volume directories
     ${out}  ${err}  ${rc} =    Execute Command
-    ...    runagent -m ${module_id} restic-wrapper --backup ${backup_id} ls latest /srv/volumes
+    ...    runagent -m ${module_id} restic-wrapper --backup ${backup_id} ls latest
     ...    return_stdout=True    return_stderr=True    return_rc=True
     Should Be Equal As Integers    ${rc}    0    ${err}
-    @{lines} =    Split To Lines    ${out}
-    RETURN    ${lines}
+    ${volumes} =    Evaluate    re.findall(r"(?m)^/srv/volumes/[^/\s]+$", $out)    modules=re
+    Should Not Be Empty    ${volumes}    no volume entry in the snapshot${\n}${out[:2000]}
+    RETURN    ${volumes}
 
 Clean the cluster backup
     Run Keyword And Ignore Error    Set the pool backup    ${FALSE}
