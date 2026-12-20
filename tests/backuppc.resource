@@ -29,6 +29,15 @@ ${CLIENT_PORT}      10022
 # The module pod reaches the node loopback at this address (slirp4netns allow_host_loopback)
 ${CLIENT_ADDR}      10.0.2.2
 ${BPC_BIN}          /usr/local/BackupPC/bin
+# A samba container plays an smb server. Same image pin as the client, samba comes from apk.
+${SMB_NAME}         bpc-ci-smb
+${SMB_HOST}         bpc-smb
+${SMB_SHARE}        bpcshare
+${SMB_USER}         bpcsmb
+# Alphanumeric only, so the quoting of the shell commands stays simple
+${SMB_PASS}         BpcSmb2026Ci
+${SMB_DIR}          /data/smb
+${SMB_NONASCII}     café-été.txt
 ${CLIENT_HOST}      bpc-client
 ${CLIENT_TAR_HOST}  bpc-client-tar
 # Pinned, small SMTP catcher with an API
@@ -105,6 +114,41 @@ Client command
     Should Be Equal As Integers    ${rc}    0    ${command}${\n}stdout: ${out}${\n}stderr: ${err}
     RETURN    ${out}
 
+Samba command
+    [Arguments]    ${command}
+    ${b64} =    Evaluate    base64.b64encode($command.encode()).decode()    modules=base64
+    ${out}  ${err}  ${rc} =    Execute Command
+    ...    podman exec ${SMB_NAME} sh -c "$(echo ${b64} | base64 -d)"
+    ...    return_stdout=True    return_stderr=True    return_rc=True
+    Should Be Equal As Integers    ${rc}    0    ${command}${\n}stdout: ${out}${\n}stderr: ${err}
+    RETURN    ${out}
+
+Start the samba server
+    [Documentation]    A rootful alpine container with smbd, on the host network and bound to the
+    ...                node loopback only. The module pod reaches it like the sshd client.
+    ${running} =    Execute Command    podman ps --quiet --filter 'name=^${SMB_NAME}$'
+    IF    not $running
+        Execute Command    podman rm -f ${SMB_NAME}
+        ${rc} =    Execute Command
+        ...    podman run -d --name ${SMB_NAME} --network host ${CLIENT_IMAGE} sh -c 'apk add --no-cache samba-server samba-common-tools && mkdir -p /etc/samba ${SMB_DIR} && printf "[global]\\ninterfaces = lo\\nbind interfaces only = yes\\nsmb ports = 445\\ndisable netbios = yes\\nunix charset = UTF-8\\nmap to guest = never\\n\\n[${SMB_SHARE}]\\npath = ${SMB_DIR}\\nread only = no\\nvalid users = ${SMB_USER}\\n" > /etc/samba/smb.conf && adduser -D -H ${SMB_USER} && chown ${SMB_USER} ${SMB_DIR} && printf "${SMB_PASS}\\n${SMB_PASS}\\n" | smbpasswd -a -s ${SMB_USER} && exec smbd --foreground --no-process-group --debug-stdout'
+        ...    return_rc=True    return_stdout=False
+        Should Be Equal As Integers    ${rc}    0
+    END
+    Wait Until Keyword Succeeds    180 seconds    3 seconds    Samba command    pgrep -x smbd
+    # Known content, with a sub dir and a non-ASCII name, owned by the share user
+    Samba command    test -f ${SMB_DIR}/a.txt || { mkdir -p ${SMB_DIR}/sub && printf "alpha\\n" > ${SMB_DIR}/a.txt && head -c 300000 /dev/urandom > ${SMB_DIR}/sub/random.bin && printf "accent\\n" > "${SMB_DIR}/sub/${SMB_NONASCII}" && chown -R ${SMB_USER} ${SMB_DIR} ; }
+    # Proves that the module pod reaches the share
+    Wait Until Keyword Succeeds    60 seconds    3 seconds    BackupPC command
+    ...    smbclient //${CLIENT_ADDR}/${SMB_SHARE} -U ${SMB_USER}%${SMB_PASS} -m SMB3 -c ls
+
+Samba md5 list
+    [Documentation]    md5 of every file under a dir of the share, sorted. A top dir name in
+    ...                ${exclude} is skipped, to keep a restore out of the source list.
+    [Arguments]    ${dir}    ${exclude}=${EMPTY}
+    ${prune} =    Set Variable If    '${exclude}' != ''    -path ./${exclude} -prune -o    ${EMPTY}
+    ${out} =    Samba command    cd ${dir} && find . ${prune} -type f -exec md5sum {} + | LC_ALL=C sort -k2
+    RETURN    ${out}
+
 Start the client
     [Documentation]    A rootful alpine container with sshd, rsync and tar plays the machine to
     ...                back up. It uses the host network, bound to the node loopback only.
@@ -138,6 +182,13 @@ Host configuration
         ...    $Conf{RsyncShareName} = ['/data/rsync'];
         ...    $Conf{RsyncClientPath} = '/usr/bin/rsync';
         ...    $Conf{RsyncSshArgs} = ['-e', '$sshPath ${ssh}'];
+    ELSE IF    '${method}' == 'smb'
+        ${conf} =    Catenate    SEPARATOR=\n
+        ...    $Conf{XferMethod} = 'smb';
+        ...    $Conf{SmbShareName} = ['${SMB_SHARE}'];
+        ...    $Conf{SmbShareUserName} = '${SMB_USER}';
+        ...    $Conf{SmbSharePasswd} = '${SMB_PASS}';
+        ...    $Conf{SmbClientPath} = '/usr/bin/smbclient';
     ELSE
         ${conf} =    Catenate    SEPARATOR=\n
         ...    $Conf{XferMethod} = 'tar';
@@ -238,11 +289,11 @@ Download restore
     RETURN    ${dir}
 
 Direct restore
-    [Documentation]    Restore a backup onto the client, in place, through the CGI
-    [Arguments]    ${host}    ${num}    ${share}    ${credentials}=${AUTH_USER}:${AUTH_PASS}
+    [Documentation]    Restore a backup onto the client through the CGI, in place or under a path of the share
+    [Arguments]    ${host}    ${num}    ${share}    ${credentials}=${AUTH_USER}:${AUTH_PASS}    ${path}=/
     ${before} =    BackupPC command    cat /var/lib/backuppc/pc/${host}/restores 2>/dev/null | wc -l
     @{fields} =    Create List    action=Restore    host=${host}    num=${num}    share=${share}
-    ...    fcbMax=1    fcb0=/    type=4    hostDest=${host}    shareDest=${share}    pathHdr=/
+    ...    fcbMax=1    fcb0=/    type=4    hostDest=${host}    shareDest=${share}    pathHdr=${path}
     CGI request    ${fields}    ${credentials}
     Wait Until Keyword Succeeds    180 seconds    3 seconds    Restore is done    ${host}    ${before.strip()}
 
