@@ -28,6 +28,11 @@ own() {
 
 mkdir -p "$conf_dir" "$data_dir" "$log_dir" "$home_dir/.ssh"
 own "$conf_dir"
+# The old image left this backup of config.pl with sed -ie, nothing reads it
+if [ -e "$conf_dir/config.ple" ]; then
+    rm -f "$conf_dir/config.ple"
+    echo "Removed the stale $conf_dir/config.ple"
+fi
 own "$log_dir"
 own "$home_dir"
 own "$home_dir/.ssh"

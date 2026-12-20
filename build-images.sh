@@ -126,11 +126,14 @@ smoke_test() (
     # "backuppc administrator" are hand edits, and survive a restart
     podman exec "${name}" rm -f /etc/backuppc/.managed-admins
     podman exec "${name}" backuppc-set-conf CgiAdminUsers "backuppc administrator john"
+    # 6.0.4 also left a config.ple in the conf volume
+    podman exec "${name}" cp /etc/backuppc/config.pl /etc/backuppc/config.ple
     # podman restart keeps /run, unlike the module that replaces the container
     podman exec "${name}" rm -f /run/backuppc-init.done
     podman restart "${name}" >/dev/null
     wait_init
     admins_are "backuppc ${user} john" "hand edit after restart"
+    podman exec "${name}" test ! -e /etc/backuppc/config.ple || fail "the old config.ple is still there after a restart"
     podman exec "${name}" stat -c '%U %a' /etc/backuppc/.managed-admins | grep -qx "backuppc 600" || fail ".managed-admins is not backuppc 600"
 
     # A group replaces the list, and clearing it drops the former members
