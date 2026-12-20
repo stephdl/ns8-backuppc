@@ -26,6 +26,7 @@ Open the module in the NS8 interface, then **Settings**. The same fields exist i
 |---|---|---|
 | backuppc hostname (FQDN) | `host` | Fully qualified name of the web interface, for example `backuppc.example.org`. It must contain a dot. The action fails with `domain_already_used_in_traefik` when another route uses it. |
 | Request LE Certificate | `lets_encrypt` | `true` asks for a Let's Encrypt certificate. It needs a public name that points to the node. |
+| Back up the BackupPC pool | `backup_pool` | `true` adds the `data` volume to the cluster backup. Off by default. See [Cluster backup](#cluster-backup). A missing key keeps the stored value. |
 | Choose LDAP or basic authentication | `ldap_domain` | `basic` for one local user, or the name of a user domain for LDAP login. |
 | Username | `auth_user` | The basic user. Used only with `basic`. |
 | Password | `auth_pass` | The password of the basic user. Used only with `basic`. |
@@ -38,7 +39,7 @@ Some points:
 - `host`, `lets_encrypt`, `ldap_domain`, `auth_pass` and `auth_user` are required by the API. In LDAP mode, send empty strings for `auth_user` and `auth_pass`. In basic mode, both must hold a value, or the container stops at start.
 - On a new install, an absent `admin_group` becomes `domain admins`. On an existing instance, an absent key keeps the stored value. An empty string means the legacy administrators, see [Administrators](#administrators).
 - `admin_email` is not in the Settings page. Set it with the API. An empty value leaves `$Conf{EMailAdminUserName}` as it is, so it does not undo an address set before. To go back to the default, set `$Conf{EMailAdminUserName}` to `backuppc` by hand, with `runagent -m backuppc1 podman exec backuppc-app backuppc-set-conf EMailAdminUserName backuppc`. A missing key keeps the stored value.
-- The Settings page sends only `host`, `lets_encrypt`, `ldap_domain`, `auth_user`, `auth_pass` and `admin_group`. Saving it never changes `admin_email`.
+- The Settings page sends only `host`, `lets_encrypt`, `ldap_domain`, `auth_user`, `auth_pass`, `admin_group` and `backup_pool`. Saving it never changes `admin_email`.
 
 Example with an LDAP user domain:
 
@@ -130,24 +131,27 @@ It does not tell you that the mail left. Look in the mailbox, or in the log of t
 
 ## Cluster backup
 
-The module is part of the NS8 cluster backup. It saves the module environment and three volumes: `conf`, `home` and `logs`.
+The module is part of the NS8 cluster backup. It saves the module environment and three volumes: `conf`, `home` and `logs`. It saves `data` too when **Back up the BackupPC pool** is on.
 
 - `conf` holds `config.pl`, the host list and the per host settings.
 - `home` holds the SSH keys of BackupPC. The computers that trust them keep working after a restore.
 - `logs` holds the BackupPC logs.
-- `data` is not saved. The module lists the volumes to save in `state-include.conf`, and `data` is not in it. It holds the backups themselves, and it would make the cluster backup far too big.
+- `data` holds the backups themselves, the pool. It is not saved by default, because it can make the cluster backup far too big.
+
+To save the pool, turn on **Back up the BackupPC pool** in Settings, or send `backup_pool: true` to `configure-module`. It is off on a new install and after an update. When it is on, the module stops BackupPC at the start of each cluster backup, and starts it again at the end. BackupPC starts again even when the cluster backup fails. A BackupPC backup that runs at that moment is cut. BackupPC marks it partial and runs it again later. On a big pool, BackupPC stays down for the whole cluster backup. If you stopped BackupPC yourself, the cluster backup leaves it stopped.
 
 A restore brings back:
 
 - the settings: host name, login mode, basic user and password, admin group and alert address,
 - the host list and the settings of each computer,
-- `config.pl`, and the SSH keys with `known_hosts`. A computer that trusted the old keys accepts the restored module with no change.
+- `config.pl`, and the SSH keys with `known_hosts`. A computer that trusted the old keys accepts the restored module with no change,
+- the pool and the backup history, only if the pool option was on when the backup was made. The option is on again after the restore.
 
-A restore does not bring back the backup history. The pool starts empty, the host pages say `This PC has never been backed up!!`, and the summary lists the computers as hosts with no backups. The page of a computer may still show its old status line, for example `idle (restore done)` with an old date. This comes from the status file in the `logs` volume.
+Without the pool, a restore does not bring back the backup history. The pool starts empty, the host pages say `This PC has never been backed up!!`, and the summary lists the computers as hosts with no backups. The page of a computer may still show its old status line, for example `idle (restore done)` with an old date. This comes from the status file in the `logs` volume.
 
 When you restore on a node where the original instance still runs, the new instance has the same host name. Both then answer for it in Traefik. Change the host name of one of them in Settings first, or remove the original.
 
-Back up the `data` volume with another tool if you need the history after a loss of the disk.
+Turn the pool option on, or back up the `data` volume with another tool, if you need the history after a loss of the disk.
 
 ## Update
 
