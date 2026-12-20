@@ -30,6 +30,15 @@ Check if an empty password keeps the basic password
     Wait Until Keyword Succeeds    90 seconds    3 seconds    Services are active
     Wait Until Keyword Succeeds    60s    5s    Fetch page    /    ${AUTH_USER}:${AUTH_PASS}
 
+Check if the password stays out of the module environment
+    ${redis} =    Execute Command    redis-cli hget module/${module_id}/environment AUTH_PASS
+    Should Be Empty    ${redis.strip()}
+    ${env} =    Execute Command    runagent -m ${module_id} printenv AUTH_PASS
+    Should Be Empty    ${env.strip()}
+    ${mode} =    Execute Command    runagent -m ${module_id} sh -c 'stat -c %a "$AGENT_STATE_DIR/secrets/auth.env"'
+    Should Be Equal    ${mode.strip()}    600
+    Fetch page    /    ${AUTH_USER}:${AUTH_PASS}
+
 Check if get-health reports the data volume
     ${health} =    Run task    module/${module_id}/get-health    {}
     Should Not Be Equal    ${health}[disk]    ${NONE}

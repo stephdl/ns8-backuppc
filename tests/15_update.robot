@@ -42,6 +42,11 @@ Update backuppc to the image under test
     Wait Until Keyword Succeeds    90 seconds    3 seconds    BackupPC command
     ...    ${BPC_BIN}/BackupPC_serverMesg status info | grep -q "^Got reply"
 
+The password moves out of the environment
+    ${redis} =    Execute Command    redis-cli hget module/${module_id}/environment AUTH_PASS
+    Should Be Empty    ${redis.strip()}
+    Fetch page    /    ${AUTH_USER}:${AUTH_PASS}
+
 The old backup is listed with BackupPC_ls
     ${out} =    BackupPC command    ${BPC_BIN}/BackupPC_ls -h ${CLIENT_HOST} -n 0 -s /data/rsync -R /
     Should Contain    ${out}    a.txt

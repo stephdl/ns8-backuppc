@@ -96,6 +96,9 @@ Off leaves the pool out and BackupPC running
     ${volumes} =    Volumes of the last snapshot
     Should Contain    ${volumes}    /volumes/conf
     Should Not Contain    ${volumes}    /volumes/data
+    ${listing} =    Execute Command
+    ...    runagent -m ${module_id} restic-wrapper --backup ${backup_id} ls latest
+    Should Contain    ${listing}    /state/secrets/auth.env
     Services are active
     ${after} =    App invocation
     Should Be Equal    ${after}    ${before}    BackupPC restarted during the backup
