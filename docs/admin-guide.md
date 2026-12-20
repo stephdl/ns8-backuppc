@@ -253,7 +253,7 @@ The `XferLOG` has the line `Done: 0 errors, ...` in the middle, and `DoneGen: 0 
 - The backup fails or saves nothing for one share: a folder of `RsyncShareName` does not exist on the computer, or is misspelled. Check each entry on the computer, then read the `XferLOG` of the failed backup for the rsync error. The BackupPC message for this case was not recorded.
 - Timeout or `No route to host`: a firewall blocks port 22 between the node and the computer.
 
-macOS works the same way, with rsync over SSH. Turn on **Remote Login** in the system settings, and give BackupPC a user that can read the files.
+macOS works the same way, with rsync over SSH. Turn on **Remote Login** in the system settings. BackupPC logs in as `root`, and macOS refuses root SSH by default, so root must accept the BackupPC key for SSH, as in the Linux procedure. This was not run on a Mac.
 
 ## Add a Windows computer (SMB)
 
@@ -390,10 +390,10 @@ Check the services:
 runagent -m backuppc1 systemctl --user status backuppc.service backuppc-app.service
 ```
 
-Read the logs. Apache and BackupPC write to the journal of the module:
+Read the logs, as root on the node. Apache and BackupPC write to the journal of the module:
 
 ```sh
-runagent -m backuppc1 journalctl --user -u backuppc-app.service -n 100
+journalctl -t backuppc1 -n 100
 ```
 
 Open a shell in the container, or a shell as the module user:
