@@ -47,20 +47,6 @@
                 $t("settings.enabled")
               }}</template>
             </cv-toggle>
-            <cv-toggle
-              value="httpToHttps"
-              :label="$t('settings.http_to_https')"
-              v-model="isHttpToHttpsEnabled"
-              :disabled="loading.getConfiguration || loading.configureModule"
-              class="mg-bottom"
-            >
-              <template slot="text-left">{{
-                $t("settings.disabled")
-              }}</template>
-              <template slot="text-right">{{
-                $t("settings.enabled")
-              }}</template>
-            </cv-toggle>
             <NsComboBox
               v-model.trim="ldap_domain"
               :autoFilter="true"
@@ -81,6 +67,17 @@
                 {{ $t("settings.choose_the_user_domain_to_use") }}
               </template>
             </NsComboBox>
+            <NsTextInput
+              v-if="ldap_domain && ldap_domain !== 'basic'"
+              :label="$t('settings.admin_group')"
+              v-model.trim="admin_group"
+              :helper-text="$t('settings.admin_group_helper')"
+              class="mg-bottom"
+              :invalid-message="$t(error.admin_group)"
+              :disabled="loading.getConfiguration || loading.configureModule"
+              ref="admin_group"
+            >
+            </NsTextInput>
             <template v-if="ldap_domain === 'basic'">
               <cv-text-input
                 :label="$t('settings.auth_username')"
@@ -163,7 +160,7 @@ export default {
       ldap_domain: "",
       user_domains_list: [],
       isLetsEncryptEnabled: false,
-      isHttpToHttpsEnabled: true,
+      admin_group: "",
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -173,7 +170,7 @@ export default {
         configureModule: "",
         host: "",
         lets_encrypt: "",
-        http2https: "",
+        admin_group: "",
         auth_user: "",
         auth_pass: "",
         ldap_domain: "",
@@ -243,7 +240,8 @@ export default {
       const config = taskResult.output;
       this.host = config.host;
       this.isLetsEncryptEnabled = config.lets_encrypt;
-      this.isHttpToHttpsEnabled = config.http2https;
+      // a new install has no host yet, so suggest the usual AD admin group
+      this.admin_group = config.host ? config.admin_group : "domain admins";
       this.auth_user = config.auth_user;
       this.auth_pass = config.auth_pass;
       this.$nextTick(() => {
@@ -355,10 +353,10 @@ export default {
           data: {
             host: this.host,
             lets_encrypt: this.isLetsEncryptEnabled,
-            http2https: this.isHttpToHttpsEnabled,
             auth_user: this.auth_user,
             auth_pass: this.auth_pass,
             ldap_domain: this.ldap_domain,
+            admin_group: this.admin_group,
           },
           extra: {
             title: this.$t("settings.instance_configuration", {

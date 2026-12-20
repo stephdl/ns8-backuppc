@@ -31,7 +31,6 @@
     "save": "Save",
     "backuppc_fqdn": "backuppc hostname (FQDN)",
     "lets_encrypt": "Request LE Certificate",
-    "http_to_https": "Force HTTPS",
     "enabled": "Enabled",
     "disabled": "Disabled",
     "advanced": "Advanced",
@@ -45,7 +44,9 @@
     "choose_the_user_domain_to_use": "You can decide to use a LDAP based authentication or a basic authentication for just one administrator",
     "auth_username": "Username",
     "auth_password": "Password",
-    "basic_authentication": "Basic authentication"
+    "basic_authentication": "Basic authentication",
+    "admin_group": "Administrators group",
+    "admin_group_helper": "Members of this group are BackupPC administrators. Leave it empty to keep the legacy administrator account. Members refresh every hour and when the service restarts."
   },
   "about": {
     "title": "About"
