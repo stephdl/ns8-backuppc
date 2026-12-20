@@ -47,6 +47,22 @@
                 $t("settings.enabled")
               }}</template>
             </cv-toggle>
+            <cv-toggle
+              value="backupPool"
+              :label="$t('settings.backup_pool')"
+              v-model="isBackupPoolEnabled"
+              :disabled="loading.getConfiguration || loading.configureModule"
+            >
+              <template slot="text-left">{{
+                $t("settings.disabled")
+              }}</template>
+              <template slot="text-right">{{
+                $t("settings.enabled")
+              }}</template>
+            </cv-toggle>
+            <div class="bx--form__helper-text mg-bottom">
+              {{ $t("settings.backup_pool_helper") }}
+            </div>
             <NsComboBox
               v-model.trim="ldap_domain"
               :autoFilter="true"
@@ -160,6 +176,7 @@ export default {
       ldap_domain: "",
       user_domains_list: [],
       isLetsEncryptEnabled: false,
+      isBackupPoolEnabled: false,
       admin_group: "",
       loading: {
         getConfiguration: false,
@@ -240,6 +257,7 @@ export default {
       const config = taskResult.output;
       this.host = config.host;
       this.isLetsEncryptEnabled = config.lets_encrypt;
+      this.isBackupPoolEnabled = config.backup_pool;
       // a new install has no host yet, so suggest the usual AD admin group
       this.admin_group = config.host ? config.admin_group : "domain admins";
       this.auth_user = config.auth_user;
@@ -353,6 +371,7 @@ export default {
           data: {
             host: this.host,
             lets_encrypt: this.isLetsEncryptEnabled,
+            backup_pool: this.isBackupPoolEnabled,
             auth_user: this.auth_user,
             auth_pass: this.auth_pass,
             ldap_domain: this.ldap_domain,

@@ -31,6 +31,8 @@
     "save": "Salvar",
     "backuppc_fqdn": "Nome de host backuppc (FQDN)",
     "lets_encrypt": "Solicitar certificado LE",
+    "backup_pool": "Fazer cópia de segurança do pool do BackupPC",
+    "backup_pool_helper": "Adiciona o pool do BackupPC à cópia de segurança do cluster. O pool pode ser muito grande. O BackupPC para durante a cópia de segurança do cluster e volta a arrancar depois.",
     "enabled": "Ativado",
     "disabled": "Desativado",
     "advanced": "Avançado",

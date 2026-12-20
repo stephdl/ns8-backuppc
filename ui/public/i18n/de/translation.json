@@ -31,6 +31,8 @@
     "save": "Speichern",
     "backuppc_fqdn": "backuppc Hostname (FQDN)",
     "lets_encrypt": "LE-Zertifikat anfordern",
+    "backup_pool": "BackupPC-Pool sichern",
+    "backup_pool_helper": "Fügt den BackupPC-Pool zur Cluster-Sicherung hinzu. Der Pool kann sehr groß sein. BackupPC wird während der Cluster-Sicherung gestoppt und danach wieder gestartet.",
     "enabled": "Aktiviert",
     "disabled": "Deaktiviert",
     "advanced": "Erweitert",
