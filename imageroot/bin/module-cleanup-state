@@ -1,0 +1,21 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Start BackupPC again if module-dump-state stopped it. Run by the core after a
+# good backup, and by the unit module-dump-state starts, in any case. The second run finds no flag.
+
+set -e
+
+exec 1>&2
+
+flag="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/backuppc-stopped-by-backup"
+if [[ ! -e "${flag}" ]]; then
+    exit 0
+fi
+systemctl --user start backuppc.service backuppc-app.service
+rm -f "${flag}"
+echo "BackupPC started again after the backup"

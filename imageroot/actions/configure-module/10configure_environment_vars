@@ -27,6 +27,8 @@ elif not os.getenv("TRAEFIK_HOST"):
     agent.set_env("ADMIN_GROUP", "domain admins")
 if "admin_email" in data:
     agent.set_env("ADMIN_EMAIL", data["admin_email"].strip())
+if "backup_pool" in data:
+    agent.set_env("BACKUP_POOL", "True" if data["backup_pool"] else "False")
 
 # bind to the user domain
 if data["ldap_domain"] != "basic":

@@ -25,6 +25,7 @@ config["auth_user"] = os.getenv("AUTH_USER","")
 config["auth_pass"] = os.getenv("AUTH_PASS","")
 config["admin_group"] = os.getenv("ADMIN_GROUP","")
 config["admin_email"] = os.getenv("ADMIN_EMAIL","")
+config["backup_pool"] = os.getenv("BACKUP_POOL") == "True"
 
 # retrieve LDAP domains list
 lp = Ldapproxy()
