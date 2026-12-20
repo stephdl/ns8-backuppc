@@ -20,10 +20,12 @@ auth_file = os.path.join(secrets_dir, "auth.env")
 
 def stored_auth_pass():
     try:
-        return agent.read_envfile(auth_file).get("AUTH_PASS", "")
+        stored = agent.read_envfile(auth_file).get("AUTH_PASS", "")
     except FileNotFoundError:
-        # An instance not yet updated still keeps the password in its environment
-        return os.getenv("AUTH_PASS", "")
+        stored = ""
+    # The unit creates an empty file at each start: a missing or empty file with
+    # AUTH_PASS still in the environment means the update step did not run
+    return stored or os.getenv("AUTH_PASS", "")
 
 
 auth_pass = data.get("auth_pass", "")
