@@ -46,7 +46,8 @@
     "auth_password": "Password",
     "basic_authentication": "Basic authentication",
     "admin_group": "Administrators group",
-    "admin_group_helper": "Members of this group are BackupPC administrators. Leave it empty to keep the legacy administrator account. Members refresh every hour and when the service restarts."
+    "admin_group_helper": "Members of this group are BackupPC administrators. Leave it empty to keep the legacy administrator account. Members refresh every hour and when the service restarts.",
+    "admin_group_string_lte": "Must be 256 characters or less"
   },
   "about": {
     "title": "About"

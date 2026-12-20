@@ -46,7 +46,8 @@
     "auth_password": "Passwort",
     "basic_authentication": "Grundlegende Authentifizierung",
     "admin_group": "Administratorengruppe",
-    "admin_group_helper": "Mitglieder dieser Gruppe sind BackupPC-Administratoren. Leer lassen, um das bisherige Administratorkonto zu behalten. Die Mitglieder werden stündlich und beim Neustart des Dienstes aktualisiert."
+    "admin_group_helper": "Mitglieder dieser Gruppe sind BackupPC-Administratoren. Leer lassen, um das bisherige Administratorkonto zu behalten. Die Mitglieder werden stündlich und beim Neustart des Dienstes aktualisiert.",
+    "admin_group_string_lte": "Darf höchstens 256 Zeichen lang sein"
   },
   "about": {
     "title": "Über"

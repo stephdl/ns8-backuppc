@@ -46,7 +46,8 @@
     "auth_password": "Pasahitza",
     "basic_authentication": "Autentifikazio oinarrizkoa",
     "admin_group": "Administratzaileen taldea",
-    "admin_group_helper": "Talde honetako kideak BackupPC-ren administratzaileak dira. Utzi hutsik administratzaile kontu zaharra mantentzeko. Kideak orduro eguneratzen dira eta zerbitzua berrabiaraztean."
+    "admin_group_helper": "Talde honetako kideak BackupPC-ren administratzaileak dira. Utzi hutsik administratzaile kontu zaharra mantentzeko. Kideak orduro eguneratzen dira eta zerbitzua berrabiaraztean.",
+    "admin_group_string_lte": "Gehienez 256 karaktere izan behar ditu"
   },
   "about": {
     "title": "Honi buruz"

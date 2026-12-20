@@ -46,7 +46,8 @@
     "auth_password": "Senha",
     "basic_authentication": "Autenticação básica",
     "admin_group": "Grupo de administradores",
-    "admin_group_helper": "Os membros deste grupo são administradores do BackupPC. Deixe vazio para manter a antiga conta de administrador. Os membros são atualizados a cada hora e quando o serviço reinicia."
+    "admin_group_helper": "Os membros deste grupo são administradores do BackupPC. Deixe vazio para manter a antiga conta de administrador. Os membros são atualizados a cada hora e quando o serviço reinicia.",
+    "admin_group_string_lte": "Deve ter no máximo 256 caracteres"
   },
   "about": {
     "title": "Sobre"
