@@ -2,6 +2,7 @@
 Documentation    The module behind Traefik in the basic authentication mode. Runs in both
 ...              scenarios: after 15_update it checks the updated module.
 Library    SSHLibrary
+Library    Collections
 Resource    backuppc.resource
 
 *** Test Cases ***
@@ -20,6 +21,24 @@ Check if backuppc configuration reads back
     Should Be Equal    ${config}[admin_email]    ${ADMIN_EMAIL}
     Should Contain    ${config}    admin_group
     Should Not Contain    ${config}    http2https
+    Should Not Contain    ${config}    auth_pass
+
+Check if an empty password keeps the basic password
+    Run task    module/${module_id}/configure-module
+    ...    {"host":"${TEST_HOST}","lets_encrypt":false,"ldap_domain":"basic","auth_user":"${AUTH_USER}","auth_pass":"","admin_email":"${ADMIN_EMAIL}"}
+    ...    decode_json=${FALSE}
+    Wait Until Keyword Succeeds    90 seconds    3 seconds    Services are active
+    Wait Until Keyword Succeeds    60s    5s    Fetch page    /    ${AUTH_USER}:${AUTH_PASS}
+
+Check if get-health reports the data volume
+    ${health} =    Run task    module/${module_id}/get-health    {}
+    Should Not Be Equal    ${health}[disk]    ${NONE}
+    Dictionary Should Contain Key    ${health}[disk]    total
+    Dictionary Should Contain Key    ${health}[disk]    used
+    Dictionary Should Contain Key    ${health}[disk]    free
+    Dictionary Should Contain Key    ${health}[disk]    percent
+    Should Not Be Empty    ${health}[disk][mount]
+    Should Be True    0 <= ${health}[disk][percent] <= 100
 
 Check if the old http2https input is still accepted
     # HTTPS is always forced now, whatever an old client still sends
