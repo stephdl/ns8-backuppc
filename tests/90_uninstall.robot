@@ -9,7 +9,7 @@ Check if backuppc is removed correctly
     Should Be Equal As Integers    ${rc}  0
 
 Clean the test environment
-    Execute Command    podman rm -f ${CLIENT_NAME} bpc-ci-mail bpc-ci-mail2
+    Execute Command    podman rm -f ${CLIENT_NAME} ${SMB_NAME} bpc-ci-mail bpc-ci-mail2
     Restore the smarthost
     Execute Command    rm -rf /root/bpc-ci-*
     ${domains} =    Run task    cluster/list-user-domains    null

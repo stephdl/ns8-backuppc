@@ -12,6 +12,7 @@ ${USER_CRED}    ${LDAP_USER}:${LDAP_PASS}
 # Filled by the first case: the others fail clearly when it did not pass
 @{nums}
 @{states}
+${SMB_NUM}    ${EMPTY}
 
 *** Test Cases ***
 Full, incremental and second full rsync backups
@@ -88,3 +89,25 @@ A restore in place gives back content, owner and mode
     Should Be Equal    ${md5}    ${states}[-1]
     ${owner} =    Client stat    ${SHARE}/owned.txt
     Should Be Equal    ${owner}    1234:1234:640
+
+A full smb backup of the share is clean
+    Start the samba server
+    Add a host    ${SMB_HOST}    ${LDAP_USER}    smb
+    ${num} =    Run a dump    ${SMB_HOST}    f
+    Last backup is clean    ${SMB_HOST}    full
+    # The backup list is not enough: the files must be in the backup
+    ${list} =    BackupPC command    ${BPC_BIN}/BackupPC_ls -h ${SMB_HOST} -n ${num} -s ${SMB_SHARE} -R /
+    Should Contain    ${list}    a.txt
+    Should Contain    ${list}    sub/random.bin
+    Should Contain    ${list}    ${SMB_NONASCII}
+    Set Suite Variable    ${SMB_NUM}    ${num}
+
+An smb restore to a sub dir of the share gives the right md5
+    Should Not Be Empty    ${SMB_NUM}    the smb backup case did not pass
+    Samba command    rm -rf ${SMB_DIR}/restored
+    ${expected} =    Samba md5 list    ${SMB_DIR}    restored
+    Should Contain    ${expected}    ${SMB_NONASCII}
+    Direct restore    ${SMB_HOST}    ${SMB_NUM}    ${SMB_SHARE}    ${USER_CRED}    /restored/
+    ${md5} =    Samba md5 list    ${SMB_DIR}/restored
+    Should Contain    ${md5}    ${SMB_NONASCII}
+    Should Be Equal    ${md5}    ${expected}
