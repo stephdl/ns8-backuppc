@@ -23,46 +23,45 @@
       <cv-column>
         <cv-tile light>
           <cv-form @submit.prevent="configureModule">
-            <cv-text-input
+            <h4 class="mg-bottom-sm">{{ $t("settings.web_access_title") }}</h4>
+            <NsTextInput
               :label="$t('settings.backuppc_fqdn')"
               placeholder="backuppc.example.org"
               v-model.trim="host"
-              class="mg-bottom"
+              :helper-text="$t('settings.backuppc_fqdn_helper')"
+              class="mg-bottom maxwidth"
               :invalid-message="$t(error.host)"
               :disabled="loading.getConfiguration || loading.configureModule"
               ref="host"
             >
-            </cv-text-input>
-            <cv-toggle
+            </NsTextInput>
+            <NsToggle
               value="letsEncrypt"
-              :label="$t('settings.lets_encrypt')"
+              :label="core.$t('apps_lets_encrypt.request_https_certificate')"
               v-model="isLetsEncryptEnabled"
               :disabled="loading.getConfiguration || loading.configureModule"
               class="mg-bottom"
             >
+              <template #tooltip>
+                <div class="mg-bottom-sm">
+                  {{ core.$t("apps_lets_encrypt.lets_encrypt_tips") }}
+                </div>
+                <div class="mg-bottom-sm">
+                  <cv-link @click="goToCertificates">
+                    {{ core.$t("apps_lets_encrypt.go_to_tls_certificates") }}
+                  </cv-link>
+                </div>
+              </template>
               <template slot="text-left">{{
                 $t("settings.disabled")
               }}</template>
               <template slot="text-right">{{
                 $t("settings.enabled")
               }}</template>
-            </cv-toggle>
-            <cv-toggle
-              value="backupPool"
-              :label="$t('settings.backup_pool')"
-              v-model="isBackupPoolEnabled"
-              :disabled="loading.getConfiguration || loading.configureModule"
-            >
-              <template slot="text-left">{{
-                $t("settings.disabled")
-              }}</template>
-              <template slot="text-right">{{
-                $t("settings.enabled")
-              }}</template>
-            </cv-toggle>
-            <div class="bx--form__helper-text mg-bottom">
-              {{ $t("settings.backup_pool_helper") }}
-            </div>
+            </NsToggle>
+            <h4 class="mg-bottom-sm">
+              {{ $t("settings.authentication_title") }}
+            </h4>
             <NsComboBox
               v-model.trim="ldap_domain"
               :autoFilter="true"
@@ -77,6 +76,7 @@
               :disabled="loading.getConfiguration || loading.configureModule"
               tooltipAlignment="start"
               tooltipDirection="top"
+              class="mg-bottom maxwidth"
               ref="ldap_domain"
             >
               <template slot="tooltip">
@@ -88,47 +88,79 @@
               :label="$t('settings.admin_group')"
               v-model.trim="admin_group"
               :helper-text="$t('settings.admin_group_helper')"
-              class="mg-bottom"
+              class="mg-bottom maxwidth"
               :invalid-message="$t(error.admin_group)"
               :disabled="loading.getConfiguration || loading.configureModule"
               ref="admin_group"
             >
+              <template #tooltip>
+                {{ $t("settings.admin_group_tooltip") }}
+              </template>
             </NsTextInput>
             <template v-if="ldap_domain === 'basic'">
-              <cv-text-input
+              <NsTextInput
                 :label="$t('settings.auth_username')"
                 placeholder="backuppc"
                 v-model.trim="auth_user"
-                class="mg-bottom"
+                :helper-text="$t('settings.auth_username_helper')"
+                class="mg-bottom maxwidth"
                 :invalid-message="$t(error.auth_user)"
                 :disabled="loading.getConfiguration || loading.configureModule"
                 ref="auth_user"
               >
-              </cv-text-input>
-              <cv-text-input
-                :label="$t('settings.auth_password')"
+              </NsTextInput>
+              <NsTextInput
                 type="password"
+                :label="$t('settings.auth_password')"
                 v-model.trim="auth_pass"
-                class="mg-bottom"
                 :helper-text="
-                  storedBasic ? $t('settings.auth_password_keep_helper') : ''
+                  storedBasic
+                    ? $t('settings.auth_password_keep_helper')
+                    : $t('settings.auth_password_helper')
                 "
+                :password-hide-label="core.$t('password.hide_password')"
+                :password-show-label="core.$t('password.show_password')"
+                autocomplete="new-password"
+                class="mg-bottom maxwidth"
                 :invalid-message="$t(error.auth_pass)"
                 :disabled="loading.getConfiguration || loading.configureModule"
                 ref="auth_pass"
               >
-              </cv-text-input>
+              </NsTextInput>
             </template>
-            <cv-row v-if="error.configureModule">
-              <cv-column>
-                <NsInlineNotification
-                  kind="error"
-                  :title="$t('action.configure-module')"
-                  :description="error.configureModule"
-                  :showCloseButton="false"
-                />
-              </cv-column>
-            </cv-row>
+            <cv-accordion class="mg-bottom maxwidth">
+              <cv-accordion-item :open="isAdvancedOpen">
+                <template slot="title">{{ $t("settings.advanced") }}</template>
+                <template slot="content">
+                  <NsToggle
+                    value="backupPool"
+                    :label="$t('settings.backup_pool')"
+                    v-model="isBackupPoolEnabled"
+                    :disabled="
+                      loading.getConfiguration || loading.configureModule
+                    "
+                  >
+                    <template slot="text-left">{{
+                      $t("settings.disabled")
+                    }}</template>
+                    <template slot="text-right">{{
+                      $t("settings.enabled")
+                    }}</template>
+                  </NsToggle>
+                  <div class="bx--form__helper-text">
+                    {{ $t("settings.backup_pool_helper") }}
+                  </div>
+                </template>
+              </cv-accordion-item>
+            </cv-accordion>
+            <NsInlineNotification
+              v-if="error.configureModule"
+              kind="error"
+              :title="$t('action.configure-module')"
+              :description="error.configureModule"
+              :showCloseButton="false"
+              class="mg-bottom maxwidth"
+            />
             <NsButton
               kind="primary"
               :icon="Save20"
@@ -176,6 +208,7 @@ export default {
       auth_user: "backuppc",
       auth_pass: "",
       storedBasic: false,
+      isAdvancedOpen: false,
       ldap_domain: "",
       user_domains_list: [],
       isLetsEncryptEnabled: false,
@@ -261,6 +294,7 @@ export default {
       this.host = config.host;
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isBackupPoolEnabled = config.backup_pool;
+      this.isAdvancedOpen = !!config.backup_pool;
       // a new install has no host yet, so suggest the usual AD admin group
       this.admin_group = config.host ? config.admin_group : "domain admins";
       this.auth_user = config.auth_user;
@@ -278,6 +312,9 @@ export default {
       });
       this.loading.getConfiguration = false;
       this.focusElement("host");
+    },
+    goToCertificates() {
+      this.core.$router.push("/settings/tls-certificates");
     },
     validateConfigureModule() {
       this.clearErrors(this);
@@ -426,6 +463,10 @@ export default {
 @import "../styles/carbon-utils";
 .mg-bottom {
   margin-bottom: $spacing-06;
+}
+
+.mg-bottom-sm {
+  margin-bottom: $spacing-03;
 }
 
 .maxwidth {
