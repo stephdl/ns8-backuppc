@@ -154,6 +154,73 @@ smoke_test() (
     admins_are "backuppc bob carol" "basic user bob"
     podman exec "${name}" test ! -e /etc/backuppc/config.ple || fail "config.ple exists"
 
+    # Back up a local dir with tar, then restore it and compare: this goes
+    # through BackupPC-XS, the compressed pool and the attrib files
+    podman exec -i "${name}" sh -s <<'SCRIPT' || fail "the local backup and restore test failed"
+set -e
+bin=/usr/local/BackupPC/bin
+src=/tmp/bpc-smoke-src
+dst=/tmp/bpc-smoke-restore
+as_backuppc() { s6-setuidgid backuppc "$@"; }
+show_log() {
+    cat /tmp/bpc-smoke-dump.log 1>&2 || :
+    as_backuppc "$bin/BackupPC_zcat" /var/lib/backuppc/pc/localhost/XferLOG."$1".z 1>&2 || :
+    exit 1
+}
+md5_list() { (cd "$1" && find . -type f -exec md5sum {} + | sort); }
+
+mkdir -p "$src/sub" "$dst" /etc/backuppc/pc
+chown backuppc:backuppc /etc/backuppc/pc
+printf 'alpha\n' > "$src/a.txt"
+head -c 300000 /dev/urandom > "$src/sub/random.bin"
+printf 'accent\n' > "$src/café.txt"
+chown -R backuppc:backuppc "$src" "$dst"
+
+# No ssh: BackupPC runs tar itself, without a shell, so no + escapes
+cat > /etc/backuppc/pc/localhost.pl <<'PL'
+$Conf{XferMethod} = 'tar';
+$Conf{TarShareName} = ['/tmp/bpc-smoke-src'];
+$Conf{TarClientCmd} = '/usr/bin/env LC_ALL=C $tarPath -c -v -f - -C $shareName --totals';
+$Conf{TarFullArgs} = '$fileList';
+$Conf{TarIncrArgs} = '--newer=$incrDate $fileList';
+$Conf{PingCmd} = '';
+PL
+chown backuppc:backuppc /etc/backuppc/pc/localhost.pl
+printf 'localhost 0 backuppc\n' >> /etc/backuppc/hosts
+# BackupPC_dump asks the daemon for the host lock, so the daemon must know
+# it. The daemon may still be starting after a restart: send the reload again.
+i=0
+until as_backuppc "$bin/BackupPC_serverMesg" status hosts 2>/dev/null | grep -q '"localhost"'; do
+    i=$((i + 1))
+    [ "$i" -le 40 ] || { echo "the daemon does not know the localhost host" 1>&2; exit 1; }
+    as_backuppc "$bin/BackupPC_serverMesg" server reload >/dev/null 2>&1 || :
+    sleep 0.5
+done
+
+as_backuppc "$bin/BackupPC_dump" -f localhost >/tmp/bpc-smoke-dump.log 2>&1 || show_log 0
+# tar --newer works on whole seconds
+sleep 2
+printf 'changed\n' >> "$src/a.txt"
+as_backuppc "$bin/BackupPC_dump" -i localhost >/tmp/bpc-smoke-dump.log 2>&1 || show_log 1
+
+# backups fields: 2 type, 9 nFilesNew, 11 xferErrs, 12 xferBadFile,
+# 13 xferBadShare, 14 tarErrs. The incremental must store only a.txt.
+awk -F'\t' '
+    $1 == 0 && $2 == "full" && $11 + $12 + $13 + $14 == 0 { full = 1 }
+    $1 == 1 && $2 == "incr" && $11 + $12 + $13 + $14 == 0 && $9 == 1 { incr = 1 }
+    END { exit !(full && incr && NR == 2) }
+' /var/lib/backuppc/pc/localhost/backups || { cat /var/lib/backuppc/pc/localhost/backups 1>&2; show_log 1; }
+
+listing=$(as_backuppc "$bin/BackupPC_ls" -h localhost -n 1 -s "$src" -R /)
+for f in /a.txt /café.txt /sub/random.bin; do
+    printf '%s\n' "$listing" | grep -q " ${f} (" || { echo "BackupPC_ls does not list ${f}" 1>&2; exit 1; }
+done
+
+as_backuppc "$bin/BackupPC_tarCreate" -h localhost -n -1 -s "$src" . | as_backuppc tar -x -C "$dst"
+[ "$(md5_list "$src")" = "$(md5_list "$dst")" ] || { echo "the restored files differ" 1>&2; exit 1; }
+[ "$(md5_list "$dst" | wc -l)" -eq 3 ] || { echo "the restore has not 3 files" 1>&2; exit 1; }
+SCRIPT
+
     echo "Smoke test passed"
 )
 
