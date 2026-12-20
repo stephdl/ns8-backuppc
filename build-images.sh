@@ -25,6 +25,8 @@ backuppc_version=4.4.0
 backuppc_xs_version=0.62
 # renovate: datasource=github-tags packageName=backuppc/rsync-bpc
 rsync_bpc_version=3.1.3.3
+# renovate: datasource=cpan packageName=Net::FTP::AutoReconnect
+net_ftp_autoreconnect_version=0.3
 
 # Run the BackupPC image with fresh volumes and check what the module and
 # config.pl rely on. Any failed check stops the build, so nothing is pushed.
@@ -86,6 +88,8 @@ smoke_test() (
     done
     # rsync_bpc prints its version on stderr. The 3.1.3.3 tag still says
     # 3.1.3.1 in version.h, so check the series only.
+    podman exec "${name}" perl -MNet::FTP::AutoReconnect -e1 || fail "Net::FTP::AutoReconnect is missing"
+    podman exec "${name}" perl -I/usr/local/BackupPC/lib -e 'use BackupPC::Xfer::Ftp; exit($BackupPC::Xfer::Ftp::FTPLibOK ? 0 : 1)' || fail "the FTP transfer method cannot load its modules"
     podman exec "${name}" /usr/local/bin/rsync_bpc --version 2>&1 | grep -q "^rsync_bpc *version 3\.1\.3\." || fail "rsync_bpc does not run or is not 3.1.3.x"
 
     for i in $(seq 1 30); do
@@ -160,6 +164,7 @@ buildah build \
     --build-arg BACKUPPC_VERSION="${backuppc_version}" \
     --build-arg BACKUPPC_XS_VERSION="${backuppc_xs_version}" \
     --build-arg RSYNC_BPC_VERSION="${rsync_bpc_version}" \
+    --build-arg NET_FTP_AUTORECONNECT_VERSION="${net_ftp_autoreconnect_version}" \
     --tag "${repobase}/backuppc-app" \
     backuppc-app
 smoke_test "${repobase}/backuppc-app"
