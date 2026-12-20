@@ -21,5 +21,4 @@ for evar in [
 
 agent.set_env("LDAP_DOMAIN", original_environment.get("LDAP_DOMAIN", ""))
 agent.set_env("AUTH_METHOD", 'BASIC' if original_environment.get("LDAP_DOMAIN", "basic") == "basic" else 'LDAP')
-agent.set_env("AUTH_PASS", original_environment.get("AUTH_PASS", ""))
 agent.set_env("AUTH_USER", original_environment.get("AUTH_USER", ""))

@@ -18,7 +18,7 @@ data = {
     "host": renv["TRAEFIK_HOST"],
     "http2https": True,
     "ldap_domain": renv["LDAP_DOMAIN"],
-    "auth_pass": renv["AUTH_PASS"],
+    "auth_pass": renv.get("AUTH_PASS", ""),
     "auth_user": renv["AUTH_USER"]
 }
 # Backups made before the admin group have none of these keys

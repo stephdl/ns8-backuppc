@@ -65,7 +65,7 @@ api-cli run get-configuration --agent module/backuppc1
 
 The answer also lists the user domains you can choose, in `user_domains_list`. It never returns `auth_pass`.
 
-The module keeps `auth_pass` in the module environment. The cluster backup of the module therefore holds it too.
+The module keeps `auth_pass` in `state/secrets/auth.env`, mode 0600, not in the module environment or in Redis. The cluster backup of the module holds this file, so a restore keeps the basic password.
 
 ## Login: LDAP or basic
 
