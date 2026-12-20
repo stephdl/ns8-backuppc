@@ -1,0 +1,261 @@
+*** Settings ***
+Documentation    Shared variables and keywords of the BackupPC suites.
+Library    SSHLibrary
+Library    String
+Resource    api.resource
+
+*** Variables ***
+${CLUSTER_USER}     admin
+${CLUSTER_PASSWORD}    Nethesis,1234
+${TEST_HOST}        backuppc.ns8-ci.test
+${AUTH_USER}        backupadmin
+${AUTH_PASS}        Nethesis,1234
+${ADMIN_EMAIL}      admin@ns8-ci.test
+# Two scenarios, chosen by the CI for each run:
+# - install: add-module installs the image under test on a clean node, then every suite runs on it.
+# - update: add-module installs the stable release of the stephdl forge, 15_update moves it to
+#   the image under test with update-module, then the other suites run on the updated module.
+${SCENARIO}         install
+# Users of the OpenLDAP domain that 30_ldap creates
+${LDAP_DOMAIN}      ldap.ns8-ci.test
+${LDAP_ADMIN}       bpcadmin
+${LDAP_USER}        bpcuser
+${LDAP_OTHER}       otheruser
+${LDAP_PASS}        Nethesis,1234
+# Same pin as backuppc-app/Containerfile, so the node pulls an image it may already hold
+${CLIENT_IMAGE}     docker.io/library/alpine:3.25.1
+${CLIENT_NAME}      bpc-ci-client
+${CLIENT_PORT}      10022
+# The module pod reaches the node loopback at this address (slirp4netns allow_host_loopback)
+${CLIENT_ADDR}      10.0.2.2
+${BPC_BIN}          /usr/local/BackupPC/bin
+${CLIENT_HOST}      bpc-client
+${CLIENT_TAR_HOST}  bpc-client-tar
+
+*** Keywords ***
+Login to cluster-admin
+    New Page    https://${NODE_ADDR}/cluster-admin/
+    Fill Text    text="Username"    ${CLUSTER_USER}
+    Click    button >> text="Continue"
+    Fill Text    text="Password"    ${CLUSTER_PASSWORD}
+    Click    button >> text="Log in"
+    Wait For Elements State    css=#main-content    visible    timeout=10s
+
+Fetch page
+    [Documentation]    Fetch a page through Traefik with the basic credentials
+    [Arguments]    ${path}    ${credentials}=${AUTH_USER}:${AUTH_PASS}    ${expected_rc}=0
+    ${output}  ${rc} =    Execute Command
+    ...    curl -fkL -u '${credentials}' -H "Host: ${TEST_HOST}" 'https://127.0.0.1${path}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  ${expected_rc}
+    RETURN    ${output}
+
+Module environment
+    [Arguments]    ${name}    ${module}=${module_id}
+    ${out} =    Execute Command    runagent -m ${module} printenv ${name}
+    RETURN    ${out.strip()}
+
+Services are active
+    [Arguments]    ${module}=${module_id}
+    ${rc} =    Execute Command
+    ...    runagent -m ${module} systemctl --user is-active backuppc.service backuppc-app.service
+    ...    return_rc=True    return_stdout=False
+    Should Be Equal As Integers    ${rc}    0
+
+Enable the stephdl forge
+    # The module is published there, not in the default NS8 repositories.
+    # A node that already has it keeps its own entry.
+    ${repos} =    Run task    cluster/list-repositories    null
+    ${names} =    Evaluate    [r['name'] for r in $repos]
+    IF    'stephdl' not in ${names}
+        Run task    cluster/add-repository
+        ...    {"name":"stephdl","url":"https://forge.de-labrusse.fr/ns8/updates/","status":true}
+    END
+    # A stale cache would not list backuppc
+    Run task    cluster/clean-repositories-cache    null
+
+BackupPC command
+    [Documentation]    Run a shell command in the BackupPC container, as the backuppc user unless told
+    ...                otherwise. The command travels as base64, so its quotes need no escaping.
+    [Arguments]    ${command}    ${user}=backuppc    ${rc_expected}=0
+    ${b64} =    Evaluate    base64.b64encode($command.encode()).decode()    modules=base64
+    ${out}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec -u ${user} backuppc-app sh -c "$(echo ${b64} | base64 -d)"
+    ...    return_rc=True    return_stderr=False
+    Should Be Equal As Integers    ${rc}    ${rc_expected}    ${out}
+    RETURN    ${out}
+
+Write a file in BackupPC
+    [Documentation]    Write text to a file of the BackupPC container, owned by backuppc
+    [Arguments]    ${path}    ${content}
+    ${b64} =    Evaluate    base64.b64encode($content.encode()).decode()    modules=base64
+    BackupPC command    echo ${b64} | base64 -d > ${path} && chown backuppc:backuppc ${path}    user=root
+
+Client command
+    [Arguments]    ${command}
+    ${b64} =    Evaluate    base64.b64encode($command.encode()).decode()    modules=base64
+    ${out}  ${rc} =    Execute Command
+    ...    podman exec ${CLIENT_NAME} sh -c "$(echo ${b64} | base64 -d)"
+    ...    return_rc=True    return_stderr=False
+    Should Be Equal As Integers    ${rc}    0    ${out}
+    RETURN    ${out}
+
+Start the client
+    [Documentation]    A rootful alpine container with sshd, rsync and tar plays the machine to
+    ...                back up. It uses the host network, bound to the node loopback only.
+    ${running} =    Execute Command    podman ps --quiet --filter 'name=^${CLIENT_NAME}$'
+    IF    not $running
+        Execute Command    podman rm -f ${CLIENT_NAME}
+        ${rc} =    Execute Command
+        ...    podman run -d --name ${CLIENT_NAME} --network host ${CLIENT_IMAGE} sh -c 'apk add --no-cache openssh rsync tar && ssh-keygen -A && mkdir -p /root/.ssh && exec /usr/sbin/sshd -D -e -p ${CLIENT_PORT} -o ListenAddress=127.0.0.1'
+        ...    return_rc=True    return_stdout=False
+        Should Be Equal As Integers    ${rc}    0
+    END
+    Wait Until Keyword Succeeds    180 seconds    3 seconds    Client command    pgrep -x sshd
+    # Known content, with one file of another owner and mode
+    Client command    test -f /data/rsync/a.txt || { mkdir -p /data/rsync/sub /data/tar/sub && printf "alpha\\n" > /data/rsync/a.txt && head -c 300000 /dev/urandom > /data/rsync/sub/random.bin && printf "owned\\n" > /data/rsync/owned.txt && chown 1234:1234 /data/rsync/owned.txt && chmod 640 /data/rsync/owned.txt && cp -a /data/rsync/. /data/tar/ ; }
+    Authorize the module key
+
+Authorize the module key
+    ${keys} =    BackupPC command    cat /home/backuppc/.ssh/id_*.pub
+    Should Not Be Empty    ${keys}
+    ${b64} =    Evaluate    base64.b64encode($keys.encode()).decode()    modules=base64
+    Client command    echo ${b64} | base64 -d > /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
+    Wait Until Keyword Succeeds    60 seconds    3 seconds    BackupPC command
+    ...    ssh -q -p ${CLIENT_PORT} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes root@${CLIENT_ADDR} true
+
+Host configuration
+    [Arguments]    ${method}
+    ${ssh} =    Set Variable    -q -x -p ${CLIENT_PORT} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -l root
+    IF    '${method}' == 'rsync'
+        ${conf} =    Catenate    SEPARATOR=\n
+        ...    $Conf{XferMethod} = 'rsync';
+        ...    $Conf{RsyncShareName} = ['/data/rsync'];
+        ...    $Conf{RsyncClientPath} = '/usr/bin/rsync';
+        ...    $Conf{RsyncSshArgs} = ['-e', '$sshPath ${ssh}'];
+    ELSE
+        ${conf} =    Catenate    SEPARATOR=\n
+        ...    $Conf{XferMethod} = 'tar';
+        ...    $Conf{TarShareName} = ['/data/tar'];
+        ...    $Conf{TarClientPath} = '/usr/bin/tar';
+        ...    $Conf{TarClientCmd} = '$sshPath ${ssh} -n $host env LC_ALL=C $tarPath -c -v -f - -C $shareName+ --totals';
+        ...    $Conf{TarClientRestoreCmd} = '$sshPath ${ssh} $host env LC_ALL=C $tarPath -x -p --numeric-owner --same-owner -v -f - -C $shareName+';
+    END
+    # slirp gives no ICMP, so the ping is off
+    ${conf} =    Catenate    SEPARATOR=\n    ${conf}
+    ...    $Conf{ClientNameAlias} = '${CLIENT_ADDR}';
+    ...    $Conf{PingCmd} = '';
+    # Only the suite starts dumps: the daemon never starts its own
+    ...    $Conf{BackupsDisable} = 1;
+    ...    ${EMPTY}
+    RETURN    ${conf}
+
+Add a host
+    [Documentation]    Create or rewrite a host of BackupPC and wait until the daemon knows it.
+    ...                The backups already made are kept.
+    [Arguments]    ${name}    ${user}    ${method}=rsync
+    ${conf} =    Host configuration    ${method}
+    Write a file in BackupPC    /etc/backuppc/pc/${name}.pl    ${conf}
+    BackupPC command    grep -v "^${name} " /etc/backuppc/hosts > /tmp/hosts.new; cat /tmp/hosts.new > /etc/backuppc/hosts; echo "${name} 0 ${user}" >> /etc/backuppc/hosts; rm -f /tmp/hosts.new
+    # The daemon may still be starting: send the reload again until it lists the host
+    Wait Until Keyword Succeeds    60 seconds    2 seconds    Daemon knows the host    ${name}
+
+Daemon knows the host
+    [Arguments]    ${name}
+    BackupPC command    ${BPC_BIN}/BackupPC_serverMesg server reload
+    BackupPC command    ${BPC_BIN}/BackupPC_serverMesg status hosts | grep -q '"${name}"'
+
+Run a dump
+    [Documentation]    Run a backup in the foreground. -f is a full, -i an incremental.
+    ...                Returns the number of the new backup.
+    [Arguments]    ${host}    ${mode}
+    ${before} =    Backup count    ${host}
+    ${out}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec -u backuppc backuppc-app ${BPC_BIN}/BackupPC_dump -${mode} ${host}
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}    0    ${out}
+    ${after} =    Backup count    ${host}
+    Should Be Equal As Integers    ${after}    ${{int($before) + 1}}    ${out}
+    ${num} =    BackupPC command    tail -n 1 /var/lib/backuppc/pc/${host}/backups | cut -f1
+    RETURN    ${num}
+
+Backup count
+    [Arguments]    ${host}
+    ${count} =    BackupPC command    cat /var/lib/backuppc/pc/${host}/backups 2>/dev/null | wc -l
+    RETURN    ${count.strip()}
+
+Last backup is clean
+    [Documentation]    The last backup has the given type and no transfer error
+    [Arguments]    ${host}    ${type}
+    ${line} =    BackupPC command    tail -n 1 /var/lib/backuppc/pc/${host}/backups
+    @{f} =    Split String    ${line}    \t
+    Should Be Equal    ${f}[1]    ${type}
+    # fields 11 to 14: xferErrs, xferBadFile, xferBadShare, tarErrs
+    ${errors} =    Evaluate    int($f[10]) + int($f[11]) + int($f[12]) + int($f[13])
+    Should Be Equal As Integers    ${errors}    0    ${line}
+
+Backup type
+    [Arguments]    ${host}    ${num}
+    ${type} =    BackupPC command    awk -F"\t" '$1 == ${num} { print $2 }' /var/lib/backuppc/pc/${host}/backups
+    RETURN    ${type}
+
+CGI request
+    [Documentation]    POST a form to the BackupPC CGI through Traefik. Each field is name=value.
+    ...                The body goes to the output file when one is given, else it is returned.
+    [Arguments]    ${fields}    ${credentials}=${AUTH_USER}:${AUTH_PASS}    ${output}=${EMPTY}
+    ${data} =    Evaluate    ' '.join("--data-urlencode '%s'" % f for f in $fields)
+    ${target} =    Set Variable If    '${output}' != ''    -o '${output}'    ${EMPTY}
+    ${out}  ${rc} =    Execute Command
+    ...    curl -fk -u '${credentials}' -H "Host: ${TEST_HOST}" ${data} ${target} 'https://127.0.0.1/index.cgi'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}    0
+    RETURN    ${out}
+
+Download restore
+    [Documentation]    Download a whole backup as tar or zip through the CGI, unpack it and
+    ...                return the directory
+    [Arguments]    ${host}    ${num}    ${kind}    ${share}    ${credentials}=${AUTH_USER}:${AUTH_PASS}
+    ${type} =    Set Variable If    '${kind}' == 'tar'    1    2
+    ${dir} =    Set Variable    /root/bpc-ci-${host}-${num}-${kind}
+    Execute Command    rm -rf ${dir} ${dir}.${kind}
+    @{fields} =    Create List    action=Restore    host=${host}    num=${num}    share=${share}
+    ...    fcbMax=1    fcb0=/    type=${type}    relative=1    compressLevel=5
+    CGI request    ${fields}    ${credentials}    ${dir}.${kind}
+    Execute Command    mkdir -p ${dir}
+    IF    '${kind}' == 'tar'
+        ${rc} =    Execute Command    tar -xf ${dir}.tar -C ${dir}    return_rc=True    return_stdout=False
+    ELSE
+        ${rc} =    Execute Command    python3 -m zipfile -e ${dir}.zip ${dir}    return_rc=True    return_stdout=False
+    END
+    Should Be Equal As Integers    ${rc}    0
+    RETURN    ${dir}
+
+Direct restore
+    [Documentation]    Restore a backup onto the client, in place, through the CGI
+    [Arguments]    ${host}    ${num}    ${share}    ${credentials}=${AUTH_USER}:${AUTH_PASS}
+    ${before} =    BackupPC command    cat /var/lib/backuppc/pc/${host}/restores 2>/dev/null | wc -l
+    @{fields} =    Create List    action=Restore    host=${host}    num=${num}    share=${share}
+    ...    fcbMax=1    fcb0=/    type=4    hostDest=${host}    shareDest=${share}    pathHdr=/
+    CGI request    ${fields}    ${credentials}
+    Wait Until Keyword Succeeds    180 seconds    3 seconds    Restore is done    ${host}    ${before.strip()}
+
+Restore is done
+    [Arguments]    ${host}    ${before}
+    ${line} =    BackupPC command    test $(wc -l < /var/lib/backuppc/pc/${host}/restores) -gt ${before} && tail -n 1 /var/lib/backuppc/pc/${host}/restores
+    @{f} =    Split String    ${line}    \t
+    Should Be Equal    ${f}[3]    ok    ${line}
+
+Local md5 list
+    [Arguments]    ${dir}
+    ${out} =    Execute Command    cd ${dir} && find . -type f -exec md5sum {} + | sort -k2
+    RETURN    ${out}
+
+Client md5 list
+    [Arguments]    ${share}
+    ${out} =    Client command    cd ${share} && find . -type f -exec md5sum {} + | sort -k2
+    RETURN    ${out}
+
+Client stat
+    [Arguments]    ${path}
+    ${out} =    Client command    stat -c "%u:%g:%a" ${path}
+    RETURN    ${out}
