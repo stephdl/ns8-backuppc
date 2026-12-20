@@ -130,7 +130,7 @@ Before `backuppc-app.service` starts the container, it runs `discover-smarthost`
 |---|---|
 | `configure-module` | Checks that the host name is free in Traefik. Writes the environment. Binds the user domain. Sets the Traefik route (always with HTTPS redirect). Enables and restarts `backuppc.service`, enables the admin timer. |
 | `get-configuration` | Returns the settings and the list of user domains. It never returns `auth_pass`. |
-| `get-health` | Returns the usage of the disk that holds the `data` volume, default storage or an additional volume. `disk` holds `total`, `used`, `free`, `percent` and `mount`, the measured path. It is `null` when the volume cannot be read. |
+| `get-health` | Returns the usage of the disk that holds the `data` volume, default storage or an additional volume. `disk` holds `total`, `used`, `free`, `percent` and `mount`. `mount` is the mount point of the disk, like `/mnt/data`, only for a volume on an additional disk. It is `null` for the default storage. It is `null` when the volume cannot be read. |
 | `clone-module` | Runs `configure-module` with the settings of the source instance. |
 | `restore-module` | Copies the settings from the saved environment, then runs `configure-module`. |
 | `destroy-module` | Deletes the Traefik route. |

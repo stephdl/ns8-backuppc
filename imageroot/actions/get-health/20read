@@ -11,33 +11,42 @@ import subprocess
 import sys
 
 
-def volume_path(name):
-    """Return the folder that holds the volume data, or None."""
+def volume_info(name):
+    """Return (path, bound): bound is True when the volume is bound to a folder elsewhere."""
     out = subprocess.run(["podman", "volume", "inspect", name, "--format", "{{json .}}"],
                          capture_output=True, text=True)
     if out.returncode != 0:
         print(f"cannot inspect the podman volume {name}: {out.stderr.strip()}", file=sys.stderr)
-        return None
+        return None, False
     try:
         info = json.loads(out.stdout)
         info = info[0] if isinstance(info, list) else info
     except (ValueError, IndexError):
         print(f"cannot read podman volume inspect {name}", file=sys.stderr)
-        return None
+        return None, False
     options = info.get("Options") or {}
     # A volume on an additional disk is a bind mount: its mountpoint stays on the root disk
     bound = options.get("type") == "bind" or "bind" in (options.get("o") or "").split(",")
     if bound and options.get("device"):
-        return options["device"]
-    return info.get("Mountpoint")
+        return options["device"], True
+    return info.get("Mountpoint"), False
+
+
+def mount_point(path):
+    path = os.path.realpath(path)
+    while not os.path.ismount(path):
+        path = os.path.dirname(path)
+    return path
 
 
 def disk_usage(name):
-    path = volume_path(name)
+    path, bound = volume_info(name)
     if not path:
         return None
     try:
         st = os.statvfs(path)
+        # Only a bound volume names its disk: a default one sits under a long podman path
+        mount = mount_point(path) if bound else None
     except OSError as ex:
         # A missing additional disk must not hide the other cards of the Status page
         print(f"cannot read the disk of {path}: {ex}", file=sys.stderr)
@@ -47,7 +56,7 @@ def disk_usage(name):
     used = total - st.f_bfree * st.f_frsize
     return {"total": total, "used": used, "free": free,
             "percent": round(used * 100 / total, 1) if total else 0,
-            "mount": path}
+            "mount": mount}
 
 
 try:

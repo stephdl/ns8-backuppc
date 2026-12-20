@@ -46,7 +46,8 @@ Check if get-health reports the data volume
     Dictionary Should Contain Key    ${health}[disk]    used
     Dictionary Should Contain Key    ${health}[disk]    free
     Dictionary Should Contain Key    ${health}[disk]    percent
-    Should Not Be Empty    ${health}[disk][mount]
+    # null on the default storage, a mount point on an additional volume
+    Dictionary Should Contain Key    ${health}[disk]    mount
     Should Be True    0 <= ${health}[disk][percent] <= 100
 
 Check if the old http2https input is still accepted

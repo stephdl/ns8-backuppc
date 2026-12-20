@@ -28,6 +28,7 @@
     "disk_used": "{percent}% usato",
     "disk_detail": "{used} usati, {free} liberi",
     "disk_mount": "Su {mount}",
+    "disk_default_storage": "Sullo storage predefinito",
     "disk_almost_full_title": "Il disco del pool è quasi pieno",
     "disk_almost_full_description": "Il {percent}% del disco è utilizzato. Quando il disco è pieno, BackupPC non può più eseguire il backup degli host. Libera spazio o aggiungi spazio su disco.",
     "failed_services": "Servizi in errore",

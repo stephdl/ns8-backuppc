@@ -28,6 +28,7 @@
     "disk_used": "% {percent} erabilita",
     "disk_detail": "{used} erabilita, {free} libre",
     "disk_mount": "{mount} unitatean",
+    "disk_default_storage": "Biltegiratze lehenetsian",
     "disk_almost_full_title": "Pool-aren diskoa ia beteta dago",
     "disk_almost_full_description": "Diskoaren % {percent} erabilita dago. Diskoa beteta dagoenean, BackupPC-k ezin ditu ostalariak babeskopiatu. Egin tokia edo gehitu disko-espazioa.",
     "failed_services": "Huts egin duten zerbitzuak",

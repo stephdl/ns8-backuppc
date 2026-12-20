@@ -28,6 +28,7 @@
     "disk_used": "{percent}% belegt",
     "disk_detail": "{used} belegt, {free} frei",
     "disk_mount": "Auf {mount}",
+    "disk_default_storage": "Auf dem Standardspeicher",
     "disk_almost_full_title": "Die Pool-Festplatte ist fast voll",
     "disk_almost_full_description": "{percent}% der Festplatte sind belegt. Wenn die Festplatte voll ist, kann BackupPC die Hosts nicht mehr sichern. Geben Sie Speicherplatz frei oder fügen Sie Speicherplatz hinzu.",
     "failed_services": "Fehlgeschlagene Dienste",

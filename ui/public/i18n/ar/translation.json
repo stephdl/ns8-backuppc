@@ -28,6 +28,7 @@
     "disk_used": "تم استخدام {percent}%",
     "disk_detail": "المستخدم {used}، المتاح {free}",
     "disk_mount": "على {mount}",
+    "disk_default_storage": "على التخزين الافتراضي",
     "disk_almost_full_title": "قرص المجمع ممتلئ تقريبًا",
     "disk_almost_full_description": "تم استخدام {percent}% من القرص. عندما يمتلئ القرص، لا يستطيع BackupPC نسخ المضيفين احتياطيًا. حرّر بعض المساحة أو أضف مساحة قرص.",
     "failed_services": "الخدمات الفاشلة",

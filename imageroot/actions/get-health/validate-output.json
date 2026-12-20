@@ -10,7 +10,7 @@
                 "used": 21474836480,
                 "free": 85899345920,
                 "percent": 20,
-                "mount": "/var/lib/nethserver/node/state/backuppc1-data"
+                "mount": "/mnt/data"
             }
         },
         {
@@ -55,8 +55,11 @@
                             "description": "Used space in percent, from 0 to 100"
                         },
                         "mount": {
-                            "type": "string",
-                            "description": "Path that was measured: the bound device of an additional volume, else the volume mountpoint"
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "description": "Mount point of the disk, like /mnt/data. Set only when the volume is on an additional disk, else null"
                         }
                     }
                 }
