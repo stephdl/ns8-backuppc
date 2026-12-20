@@ -147,7 +147,7 @@
                       })
                     }}
                   </div>
-                  <div v-if="health.disk.mount" class="card-row muted">
+                  <div v-if="health.disk.mount" class="card-row muted break-word">
                     {{ $t("status.disk_mount", { mount: health.disk.mount }) }}
                   </div>
                 </template>
@@ -775,6 +775,7 @@ export default {
 
 // Same spacing as the core cluster status cards
 .card-rows {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   text-align: center;
@@ -791,6 +792,9 @@ export default {
 }
 
 .muted {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
   color: $text-02;
 }
 
