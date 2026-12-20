@@ -5,26 +5,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-# expand file configuration for backuppc
+# Wait until the container init has finished
 set -e
 
 # Redirect any output to the journal (stderr)
 exec 1>&2
-# Name of the container and path to check
+
 CONTAINER_NAME="backuppc-app"
-FILE_PATH="/etc/backuppc/config.pl"
+# backuppc-init writes it last. config.pl is not enough: on an upgrade it
+# exists before configure.pl, Apache and msmtp are set up.
+MARKER="/run/backuppc-init.done"
+# The init can chown the volumes and create a 4096 bit RSA key
+TIMEOUT=120
 
-# Count from 1 to 60 with a 1-second interval between each number
-for i in {1..60}; do
-    echo "Count: $i"
-
-    # Check if the file exists in the container
-    if podman exec "$CONTAINER_NAME" test -f "$FILE_PATH"; then
-        echo "File $FILE_PATH found in the container. Exiting."
+for ((i = 1; i <= TIMEOUT; i++)); do
+    if podman exec "$CONTAINER_NAME" test -f "$MARKER"; then
+        echo "BackupPC init finished after $i seconds"
         exit 0
     fi
-
-    # Wait for 1 second before the next iteration
     sleep 1
-    echo "Waiting for the file $FILE_PATH to be created in the container.: $i seconds"
 done
+
+echo "BackupPC init did not finish within $TIMEOUT seconds"
+exit 1

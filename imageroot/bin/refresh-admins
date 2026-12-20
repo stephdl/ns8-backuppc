@@ -1,0 +1,17 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Write the admin list from discovery_ldap.env into the running container.
+# No restart, so running backups go on.
+
+set -e
+
+# Redirect any output to the journal (stderr)
+exec 1>&2
+
+admins=$(sed -n 's/^BPC_ADMIN_USERS=//p' discovery_ldap.env)
+podman exec --env BPC_ADMIN_USERS="${admins}" backuppc-app backuppc-set-admins

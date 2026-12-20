@@ -19,11 +19,12 @@ config = {}
 
 # Read current configuration from the environment file
 config["host"] = os.getenv("TRAEFIK_HOST","")
-config["http2https"] = os.getenv("TRAEFIK_HTTP2HTTPS") == "True"
 config["lets_encrypt"] = os.getenv("TRAEFIK_LETS_ENCRYPT") == "True"
 config["ldap_domain"] = os.getenv("LDAP_DOMAIN","")
 config["auth_user"] = os.getenv("AUTH_USER","")
 config["auth_pass"] = os.getenv("AUTH_PASS","")
+config["admin_group"] = os.getenv("ADMIN_GROUP","")
+config["admin_email"] = os.getenv("ADMIN_EMAIL","")
 
 # retrieve LDAP domains list
 lp = Ldapproxy()

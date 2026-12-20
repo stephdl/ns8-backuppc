@@ -13,3 +13,8 @@ set -e
 exec 1>&2
 
 systemctl --user try-restart backuppc.service
+
+# Installs made before the admin refresh timer existed get it here
+if systemctl --user -q is-enabled backuppc.service; then
+    systemctl --user enable --now backuppc-admins.timer
+fi

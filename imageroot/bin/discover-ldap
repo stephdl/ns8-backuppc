@@ -13,13 +13,18 @@ import os
 import sys
 import json
 import agent
+import ldap3
 from agent.ldapproxy import Ldapproxy
+from agent.ldapclient import Ldapclient
 
 udomname = os.environ.get('LDAP_DOMAIN','')
+admin_group = os.environ.get('ADMIN_GROUP', '')
 
+domain_found = False
 try:
     odom = Ldapproxy().get_domain(udomname)
     'host' in odom # Throw exception if odom is None
+    domain_found = True
 except:
     # During restore the domain could be unavailable. Use a fallback
     # configuration, pointing to nowhere, just to set the variables.
@@ -36,14 +41,97 @@ except:
 
 attribute = 'uid' if odom['schema'] == 'rfc2307' else 'sAMAccountName'
 
+def previous_admins():
+    try:
+        with open("discovery_ldap.env") as fenv:
+            for line in fenv:
+                if line.startswith('BPC_ADMIN_USERS='):
+                    return line.rstrip('\n').split('=', 1)[1]
+    except FileNotFoundError:
+        pass
+    return ''
+
+def first_value(value):
+    return value[0] if isinstance(value, list) else value
+
+def group_members(client, group):
+    """Return the user names of group, or None if the group does not exist.
+    A member that cannot be read is skipped, so one stale entry does not
+    stop the refresh."""
+    conn = client.ldapconn
+    escgroup = ldap3.utils.conv.escape_filter_chars(group)
+    users_clause = client._get_users_search_filter_clause()
+    if client.schema == 'ad':
+        gfilter = f'(&(objectClass=group)(sAMAccountName={escgroup}){client._get_groups_search_filter_clause()})'
+        mattr = 'member'
+    else:
+        gfilter = f'(&(objectClass=posixGroup)(cn={escgroup}){client._get_groups_search_filter_clause()})'
+        mattr = 'memberUid'
+    entries = [e for e in conn.search(client.base_dn, gfilter, attributes=[mattr])[2] if e['type'] == 'searchResEntry']
+    if not entries:
+        return None
+    members = entries[0]['attributes'].get(mattr) or []
+    if isinstance(members, str):
+        members = [members]
+
+    users = []
+    for member in members:
+        try:
+            if client.schema == 'ad':
+                # Nested groups and computers are not users
+                response = conn.search(member, f'(&(objectClass=user)(!(objectClass=computer)){users_clause})',
+                    search_scope=ldap3.BASE, attributes=['sAMAccountName'])[2]
+                uattr = 'sAMAccountName'
+            else:
+                escuid = ldap3.utils.conv.escape_filter_chars(member)
+                response = conn.search(client.base_dn, f'(&(objectClass=posixAccount)(uid={escuid}){users_clause})',
+                    attributes=['uid'])[2]
+                uattr = 'uid'
+            found = [e for e in response if e['type'] == 'searchResEntry']
+            if found:
+                name = first_value(found[0]['attributes'][uattr])
+                if any(c.isspace() for c in name):
+                    # CgiAdminUsers is split on blanks: "John Smith" would make "John" an admin
+                    print(agent.SD_WARNING + f"Group {group}: member {name} holds a blank, skipped", file=sys.stderr)
+                else:
+                    users.append(name)
+            else:
+                print(agent.SD_WARNING + f"Group {group}: member {member} is not a user, skipped", file=sys.stderr)
+        except Exception as ex:
+            print(agent.SD_WARNING + f"Group {group}: cannot read member {member}, skipped: {ex}", file=sys.stderr)
+    return users
+
+admin_users = ''
+if udomname != 'basic' and admin_group:
+    members = None
+    try:
+        if not domain_found:
+            raise Exception(f"user domain {udomname} not found")
+        odom.setdefault('hidden_users', [])
+        odom.setdefault('hidden_groups', [])
+        members = group_members(Ldapclient.factory(**odom), admin_group)
+    except Exception as ex:
+        # The server cannot be reached: keep the last known admins, so the
+        # service still starts
+        print(agent.SD_WARNING + f"Cannot read the members of group {admin_group}: {ex}", file=sys.stderr)
+        admin_users = previous_admins()
+    else:
+        if members is None:
+            print(agent.SD_WARNING + f"Group {admin_group} not found", file=sys.stderr)
+        admin_users = ' '.join(sorted(set(members or [])))
+    if not admin_users:
+        # A missing or empty group must not fall back to the legacy admins
+        admin_users = 'backuppc'
+
 tmpfile = "discover.env." + str(os.getpid())
 
 with open(tmpfile, "w") as denv:
-    print('NGINX_AUTHENTICATION_LDAP_BIND_DN=' + odom['bind_dn'], file=denv)
-    print('NGINX_AUTHENTICATION_LDAP_HOST=ldap://10.0.2.2:'+str(odom['port']), file=denv)
-    print('NGINX_AUTHENTICATION_LDAP_BIND_PW=' + odom['bind_password'], file=denv)
-    print('NGINX_AUTHENTICATION_LDAP_ATTRIBUTE='+ attribute, file=denv)
-    print('NGINX_AUTHENTICATION_LDAP_SCOPE=sub', file=denv)
-    print('NGINX_AUTHENTICATION_LDAP_BASE_DN=' + odom['base_dn'], file=denv)
+    print('LDAP_BIND_DN=' + odom['bind_dn'], file=denv)
+    print('LDAP_HOST=ldap://10.0.2.2:'+str(odom['port']), file=denv)
+    print('LDAP_BIND_PW=' + odom['bind_password'], file=denv)
+    print('LDAP_ATTRIBUTE='+ attribute, file=denv)
+    print('LDAP_SCOPE=sub', file=denv)
+    print('LDAP_BASE_DN=' + odom['base_dn'], file=denv)
+    print('BPC_ADMIN_USERS=' + admin_users, file=denv)
 
 os.replace(tmpfile, "discovery_ldap.env")
