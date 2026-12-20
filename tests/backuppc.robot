@@ -75,10 +75,10 @@ Check if the basic user is a BackupPC admin
     Should Not Contain    ${page}    Only privileged users
 
 Check if every stored binary path exists
-    # Only absolute paths are tested: a value such as "sudo /usr/bin/rsync"
-    # belongs to the client, not to the container
+    # Only plain absolute paths are tested: a hash such as ClientShareName2Path
+    # holds no binary, and "sudo /usr/bin/rsync" belongs to the client
     ${output}  ${rc} =    Execute Command
-    ...    runagent -m ${module_id} podman exec backuppc-app perl -e 'our %Conf; do "/etc/backuppc/config.pl"; die "config.pl: $@" if $@; die "config.pl not read" unless %Conf; for my $k (sort grep { /Path$/ } keys %Conf) { my ($p) = split " ", $Conf{$k}; print "$k=$p " if defined $p && $p =~ m{^/} && ! -x $p }'
+    ...    runagent -m ${module_id} podman exec backuppc-app perl -e 'our %Conf; do "/etc/backuppc/config.pl"; die "config.pl: $@" if $@; die "config.pl not read" unless %Conf; for my $k (sort grep { /Path$/ } keys %Conf) { next if ref $Conf{$k} or !defined $Conf{$k}; my ($p) = split " ", $Conf{$k}; print "$k=$p " if defined $p && $p =~ m{^/} && ! -x $p }'
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     Should Be Empty    ${output}
