@@ -50,12 +50,12 @@ Run the cluster backup
 Volumes of the last snapshot
     [Documentation]    The volume entries of the snapshot. The header line lists the paths of
     ...                state-include.conf, data included, so only entries count.
-    # A path filter on ls gave the header only, so list it all and keep the volume directories
+    # Entries are named /volumes/..., without the /srv of the header, so list it all and keep the volume directories
     ${out}  ${err}  ${rc} =    Execute Command
     ...    runagent -m ${module_id} restic-wrapper --backup ${backup_id} ls latest
     ...    return_stdout=True    return_stderr=True    return_rc=True
     Should Be Equal As Integers    ${rc}    0    ${err}
-    ${volumes} =    Evaluate    re.findall(r"(?m)^/srv/volumes/[^/\s]+$", $out)    modules=re
+    ${volumes} =    Evaluate    re.findall(r"(?m)^/volumes/[^/\s]+$", $out)    modules=re
     Should Not Be Empty    ${volumes}    no volume entry in the snapshot${\n}${out[:2000]}
     RETURN    ${volumes}
 
@@ -93,8 +93,8 @@ Off leaves the pool out and BackupPC running
     ${since} =    Node time
     Run the cluster backup
     ${volumes} =    Volumes of the last snapshot
-    Should Contain    ${volumes}    /srv/volumes/conf
-    Should Not Contain    ${volumes}    /srv/volumes/data
+    Should Contain    ${volumes}    /volumes/conf
+    Should Not Contain    ${volumes}    /volumes/data
     Services are active
     ${after} =    App invocation
     Should Be Equal    ${after}    ${before}    BackupPC restarted during the backup
@@ -110,7 +110,7 @@ On saves the pool and stops BackupPC
     ${since} =    Node time
     Run the cluster backup
     ${volumes} =    Volumes of the last snapshot
-    Should Contain    ${volumes}    /srv/volumes/data
+    Should Contain    ${volumes}    /volumes/data
     ${stops} =    App stops since    ${since}
     Should Not Be Empty    ${stops}    no stop of backuppc-app.service in the journal
     Wait Until Keyword Succeeds    90 seconds    3 seconds    Services are active
