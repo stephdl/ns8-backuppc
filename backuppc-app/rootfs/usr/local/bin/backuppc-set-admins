@@ -1,0 +1,61 @@
+#!/bin/sh
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Write $Conf{CgiAdminUsers}. The CGI reads config.pl at each request, so
+# a running container picks the new list up without a restart.
+
+set -eu
+
+config=/etc/backuppc/config.pl
+# Names written by this script. Any other stored name is a hand edit.
+managed_file=/etc/backuppc/.managed-admins
+
+stored=$(perl -ne 'print $2 if /^\$Conf\{CgiAdminUsers\}\s*=\s*([\x27"])(.*)\1\s*;\s*$/' "$config")
+if [ -f "$managed_file" ]; then
+    managed=$(cat "$managed_file")
+else
+    # 6.0.4 wrote this list, with the hand edits after it
+    managed="backuppc administrator"
+fi
+
+if [ "${AUTH_METHOD:-}" = "LDAP" ] && [ -n "${BPC_ADMIN_USERS:-}" ]; then
+    # The admin group is the only source of the list
+    computed="${BPC_ADMIN_USERS}"
+    hand=""
+elif [ "${stored}" = "*" ]; then
+    # "*" means everybody: adding names would turn it off
+    echo "BackupPC administrators: *"
+    exit 0
+else
+    if [ "${AUTH_METHOD:-}" != "LDAP" ]; then
+        computed="backuppc ${AUTH_USER:-}"
+    else
+        computed="backuppc administrator"
+    fi
+    hand="${stored}"
+fi
+
+# Drop the names this script wrote before, then keep the first occurrence of
+# each name, in order, without case
+result=$(COMPUTED="${computed}" HAND="${hand}" MANAGED="${managed}" perl -e '
+    my %old = map { lc($_) => 1 } split(" ", $ENV{MANAGED});
+    my @hand = grep { !$old{lc $_} } split(" ", $ENV{HAND});
+    my (%seen, @computed, @all);
+    @computed = grep { !$seen{lc $_}++ } split(" ", $ENV{COMPUTED});
+    %seen = ();
+    @all = grep { !$seen{lc $_}++ } (@computed, @hand);
+    print join(" ", @computed), "\n", join(" ", @all), "\n";
+')
+computed=$(printf '%s\n' "$result" | sed -n 1p)
+admins=$(printf '%s\n' "$result" | sed -n 2p)
+
+backuppc-set-conf CgiAdminUsers "${admins}"
+umask 077
+printf '%s\n' "${computed}" > "${managed_file}.tmp"
+chown backuppc:backuppc "${managed_file}.tmp"
+mv -f "${managed_file}.tmp" "${managed_file}"
+echo "BackupPC administrators: ${admins}"

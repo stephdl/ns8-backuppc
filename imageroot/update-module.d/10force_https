@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# HTTPS is always on now: turn the redirect on for installs that had it off
+
+import os
+import sys
+import agent
+import agent.tasks
+
+host = os.getenv("TRAEFIK_HOST", "")
+if not host:
+    sys.exit(0) # never configured, configure-module sets the route
+
+agent.set_env("TRAEFIK_HTTP2HTTPS", True)
+
+response = agent.tasks.run(
+    agent_id=agent.resolve_agent_id('traefik@node'),
+    action='set-route',
+    data={
+        'instance': os.environ['MODULE_ID'],
+        'url':  'http://127.0.0.1:' + os.environ["TCP_PORT"],
+        'host': host,
+        'http2https': True,
+        'lets_encrypt': os.getenv("TRAEFIK_LETS_ENCRYPT") == "True",
+    },
+)
+agent.assert_exp(response['exit_code'] == 0)

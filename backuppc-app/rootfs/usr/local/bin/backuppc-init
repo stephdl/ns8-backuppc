@@ -1,0 +1,161 @@
+#!/bin/sh
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Prepare the volumes, config.pl, msmtp and Apache from the environment.
+# s6 runs it once, before BackupPC and httpd start.
+
+set -eu
+
+# wait-startup waits for this file: config.pl alone exists before an upgrade
+ready_marker=/run/backuppc-init.done
+rm -f "${ready_marker}"
+
+conf_dir=/etc/backuppc
+data_dir=/var/lib/backuppc
+log_dir=/www/logs
+home_dir=/home/backuppc
+
+# chown only when the top dir has the wrong owner, it is slow on big trees
+own() {
+    if [ "$(stat -c %u "$1")" != 1000 ]; then
+        chown -R backuppc:backuppc "$1"
+    fi
+}
+
+mkdir -p "$conf_dir" "$data_dir" "$log_dir" "$home_dir/.ssh"
+own "$conf_dir"
+# The old image left this backup of config.pl with sed -ie, nothing reads it
+if [ -e "$conf_dir/config.ple" ]; then
+    rm -f "$conf_dir/config.ple"
+    echo "Removed the stale $conf_dir/config.ple"
+fi
+own "$log_dir"
+own "$home_dir"
+own "$home_dir/.ssh"
+# Never recurse into the pool, it can hold millions of files
+if [ "$(stat -c %u "$data_dir")" != 1000 ]; then
+    chown backuppc:backuppc "$data_dir"
+fi
+chmod 700 "$home_dir/.ssh"
+
+if [ -n "${TZ:-}" ] && [ -f "/usr/share/zoneinfo/${TZ}" ]; then
+    ln -sf "/usr/share/zoneinfo/${TZ}" /etc/localtime
+fi
+
+if [ ! -f "$home_dir/.ssh/id_rsa" ]; then
+    s6-setuidgid backuppc ssh-keygen -q -t rsa -b 4096 -N '' -f "$home_dir/.ssh/id_rsa"
+fi
+if [ ! -f "$home_dir/.ssh/id_ed25519" ]; then
+    s6-setuidgid backuppc ssh-keygen -q -t ed25519 -o -a 100 -N '' -f "$home_dir/.ssh/id_ed25519"
+fi
+
+# Same flags as the old image, so config.pl keeps its paths. Running it at
+# each start upgrades config.pl when the BackupPC version changes.
+cd /usr/src/BackupPC
+perl configure.pl \
+    --batch \
+    --config-dir /etc/backuppc/ \
+    --cgi-dir /www/cgi-bin/BackupPC \
+    --data-dir /var/lib/backuppc/ \
+    --hostname localhost \
+    --html-dir /www/html/BackupPC \
+    --html-dir-url /BackupPC \
+    --install-dir /usr/local/BackupPC \
+    --log-dir /www/logs/ >/dev/null
+cd /
+
+backuppc-set-admins
+
+if [ -n "${ADMIN_EMAIL:-}" ]; then
+    backuppc-set-conf EMailAdminUserName "${ADMIN_EMAIL}"
+fi
+if [ "${AUTH_METHOD:-}" = "LDAP" ] && [ -n "${LDAP_DOMAIN:-}" ]; then
+    backuppc-set-conf EMailUserDestDomain "@${LDAP_DOMAIN}" --if-equal ""
+fi
+
+umask 027
+# BackupPC runs sendmail -f backuppc, a sender with no domain. msmtp
+# replaces it with this one, so it follows each smarthost change.
+fqdn="${SMTP_DOMAIN:-}"
+case "${fqdn}" in
+    *.*) ;;
+    *) fqdn=$(hostname) ;;
+esac
+case "${SMTP_FROM:-}" in
+    *@*) mail_from="${SMTP_FROM}" ;;
+    *) mail_from="backuppc@${fqdn}" ;;
+esac
+tls=off
+starttls=off
+if [ "${SMTP_TLS:-off}" = "on" ]; then
+    tls=on
+elif [ "${SMTP_STARTTLS:-off}" = "on" ]; then
+    tls=on
+    starttls=on
+fi
+{
+    echo "defaults"
+    echo "tls ${tls}"
+    echo "tls_starttls ${starttls}"
+    echo "tls_certcheck ${SMTP_TLSCERTCHECK:-on}"
+    echo "syslog off"
+    echo ""
+    echo "account default"
+    echo "host ${SMTP_HOST:-localhost}"
+    echo "port ${SMTP_PORT:-25}"
+    echo "domain ${fqdn}"
+    if [ "${SMTP_AUTHENTICATION:-off}" = "on" ]; then
+        echo "auth on"
+        echo "user ${SMTP_USER:-}"
+        echo "password ${SMTP_PASS:-}"
+    else
+        echo "auth off"
+    fi
+    echo "from ${mail_from}"
+    echo "allow_from_override off"
+} > /etc/msmtprc
+chown root:backuppc /etc/msmtprc
+
+# Apache reads the auth include as root at start. The htpasswd file is
+# read by the workers, which run as backuppc.
+auth_conf=/etc/apache2/backuppc-auth.conf
+htpasswd_file=/etc/apache2/backuppc.htpasswd
+umask 077
+if [ "${AUTH_METHOD:-BASIC}" = "LDAP" ]; then
+    rm -f "$htpasswd_file"
+    {
+        echo 'AuthType Basic'
+        echo 'AuthName "BackupPC"'
+        echo 'AuthBasicProvider ldap'
+        echo "AuthLDAPURL \"${LDAP_HOST}/${LDAP_BASE_DN}?${LDAP_ATTRIBUTE}?${LDAP_SCOPE:-sub}?(objectClass=person)\" NONE"
+        echo "AuthLDAPBindDN \"${LDAP_BIND_DN}\""
+        printf 'AuthLDAPBindPassword "%s"\n' "$(printf '%s' "${LDAP_BIND_PW}" | sed 's/[\\"]/\\&/g')"
+        # REMOTE_USER is the name stored in LDAP, whatever case the login used
+        echo "AuthLDAPRemoteUserAttribute ${LDAP_ATTRIBUTE}"
+        echo 'LDAPReferrals Off'
+        echo 'Require valid-user'
+    } > "$auth_conf"
+else
+    if [ -z "${AUTH_USER:-}" ] || [ -z "${AUTH_PASS:-}" ]; then
+        echo "AUTH_USER and AUTH_PASS are required in basic mode" >&2
+        exit 1
+    fi
+    printf '%s\n' "${AUTH_PASS}" | htpasswd -c -i -B "$htpasswd_file" "${AUTH_USER}" 2>/dev/null
+    chgrp backuppc "$htpasswd_file"
+    chmod 640 "$htpasswd_file"
+    {
+        echo 'AuthType Basic'
+        echo 'AuthName "BackupPC"'
+        echo 'AuthBasicProvider file'
+        echo "AuthUserFile ${htpasswd_file}"
+        echo 'Require valid-user'
+    } > "$auth_conf"
+fi
+mkdir -p /run/apache2
+
+touch "${ready_marker}"
+echo "BackupPC init done"

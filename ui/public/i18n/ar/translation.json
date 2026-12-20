@@ -31,7 +31,6 @@
     "save": "حفظ",
     "backuppc_fqdn": "اسم مضيف backuppc (FQDN)",
     "lets_encrypt": "طلب شهادة LE",
-    "http_to_https": "فرض HTTPS",
     "enabled": "مفعل",
     "disabled": "معطل",
     "advanced": "متقدم",
@@ -45,7 +44,10 @@
     "choose_the_user_domain_to_use": "يمكنك اختيار استخدام المصادقة بناءً على LDAP أو مصادقة أساسية لمدير واحد فقط",
     "auth_username": "اسم المستخدم",
     "auth_password": "كلمة المرور",
-    "basic_authentication": "المصادقة الأساسية"
+    "basic_authentication": "المصادقة الأساسية",
+    "admin_group": "مجموعة المسؤولين",
+    "admin_group_helper": "أعضاء هذه المجموعة هم مسؤولو BackupPC. اتركه فارغًا للإبقاء على حساب المسؤول القديم. يتم تحديث الأعضاء كل ساعة وعند إعادة تشغيل الخدمة.",
+    "admin_group_string_lte": "يجب ألا يتجاوز 256 حرفًا"
   },
   "about": {
     "title": "حول"

@@ -17,11 +17,22 @@ Let's assume that the mattermost instance is named `backuppc1`.
 
 Launch `configure-module`, by setting the following parameters:
 - `host`: a fully qualified domain name for the application
-- `http2https`: enable or disable HTTP to HTTPS redirection (true/false)
 - `lets_encrypt`: enable or disable Let's Encrypt certificate (true/false)
-- ldap_domain: basic for no LDAP authentication or set a valid LDAP domain
-- auth_pass: password for basic authentication
-- auth_user: user for basic authentication
+- `ldap_domain`: basic for no LDAP authentication or set a valid LDAP domain
+- `auth_pass`: password for basic authentication
+- `auth_user`: user for basic authentication
+- `admin_group`: optional, a group of the user domain whose members are
+  BackupPC administrators. A new install gets `domain admins`. An empty value
+  keeps the legacy administrators, `backuppc administrator`
+- `admin_email`: optional, the address that receives the BackupPC alerts. An
+  empty value leaves `$Conf{EMailAdminUserName}` as it is
+
+HTTP requests are always redirected to HTTPS. The old `http2https` key is
+still accepted and ignored.
+
+For API callers: `auth_user` and `auth_pass` are required in LDAP mode too.
+Send empty strings when they are not used. Basic mode is
+`"ldap_domain": "basic"`.
 
 Example:
 
@@ -29,11 +40,12 @@ Example:
 api-cli run configure-module --agent module/backuppc1 --data - <<EOF
 {
     "host": "backuppc.domain.org",
-    "http2https": true,
     "lets_encrypt": true,
     "ldap_domain": "domain.org",
     "auth_pass": "password",
-    "auth_user": "user"
+    "auth_user": "user",
+    "admin_group": "domain admins",
+    "admin_email": "admin@domain.org"
 }
 EOF
 ```
@@ -49,15 +61,49 @@ You can retrieve the configuration with
 api-cli run get-configuration --agent module/backuppc1
 ```
 
+## Container image
+
+The BackupPC image, `ghcr.io/stephdl/backuppc-app`, is built in this
+repository from `backuppc-app/`. `build-images.sh` builds it, runs a smoke
+test with podman, then builds the module image. A failed check stops the
+build, so a broken image is never pushed. The container runs BackupPC and
+Apache under s6-overlay, and follows the node timezone. Apache logs go to
+journald.
+
+The module passes these variables to the container: `AUTH_METHOD`,
+`AUTH_USER`, `AUTH_PASS`, `LDAP_HOST`, `LDAP_BIND_DN`, `LDAP_BIND_PW`,
+`LDAP_BASE_DN`, `LDAP_ATTRIBUTE`, `LDAP_SCOPE`, `LDAP_DOMAIN`,
+`BPC_ADMIN_USERS`, `ADMIN_EMAIL`, `TZ` and `SMTP_*`.
+
+## Update
+
+At its first start, the new image runs `configure.pl`, which rewrites
+`config.pl` in the `conf` volume. There is no way back, so back up the
+`conf` volume before the update, for example with a cluster backup of the
+module.
+
 ## Backup
 
 Only the volumes/logs, volumes/conf, and volumes/home directories are included in the NetheServer backup. The volumes/data directory is excluded to prevent the restic backup size from increasing excessively.
 
 ## Administrator of the CGI user interface
 
-By default, only `backuppc` and `administrator` are granted administrative privileges in the CGI UI. If you want to add more users, you can define them in the `$Conf{CgiAdminUsers}` setting (Edit config > CGI). For more details, see the [BackupPC Documentation](https://backuppc.github.io/backuppc/BackupPC.html#_conf_cgiadminusers_).
+The module writes `$Conf{CgiAdminUsers}` at each start, so do not edit it
+in the BackupPC UI. The list depends on the authentication:
 
-Currently, it is not possible to read the LDAP group name; you must declare all administrators by their username or login.
+- LDAP with `admin_group` set: the members of that group. If the group does
+  not exist or is empty, only `backuppc`
+- LDAP without `admin_group`: `backuppc administrator`, as in older releases
+- basic: `backuppc` and `auth_user`
+
+Group members are read again when the service starts and every hour by the
+`backuppc-admins.timer` unit. To apply a change at once:
+
+    runagent -m backuppc1 systemctl --user start backuppc-admins.service
+
+Names are compared without case, and only whole names in the list match.
+Other users see only the hosts where they are `user` or in `moreUsers` in
+the hosts list.
 
 ## test email
 
@@ -117,7 +163,8 @@ the `state/smarthost.env` file with fresh values from Redis.
 
 Furthermore if smarthost setup is changed when backuppc is already
 running, the event handler `events/smarthost-changed/10reload_services`
-restarts the main module service.
+restarts the module services. The container builds `/etc/msmtprc` from the
+`SMTP_*` variables at each start.
 
 See also the `systemd/user/backuppc.service` file.
 

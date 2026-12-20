@@ -8,11 +8,17 @@
 import sys
 import agent
 import os
+import socket
 
 # Connect the local Redis replica. This is necessary to consistently start
 # the service if the leader node is not reachable:
 rdb = agent.redis_connect(use_replica=True)
 smtp_settings = agent.get_smarthost_settings(rdb)
+
+# The node FQDN builds the mail sender when the smarthost login is not an address
+fqdn = socket.gethostname()
+if '.' not in fqdn:
+    fqdn = socket.getfqdn()
 
 envfile = "smarthost.env"
 authentication = True if smtp_settings['username'] and smtp_settings['password'] else False
@@ -30,8 +36,8 @@ with open(envfile + ".tmp", "w") as efp:
     print(f"SMTP_TLS={'on' if smtp_settings['encrypt_smtp'] == 'tls' else 'off'}", file=efp)
     print(f"SMTP_STARTTLS={'on' if smtp_settings['encrypt_smtp'] == 'starttls' else 'off'}", file=efp)
     print(f"SMTP_TLSCERTCHECK={'on' if smtp_settings['tls_verify'] else 'off'}", file=efp)
-    print(f"SMTP_DOMAIN=%H", file=efp)
-    print("SMTP_MAILDOMAIN=%H", file=efp)
+    print(f"SMTP_DOMAIN={fqdn}", file=efp)
+    print(f"SMTP_MAILDOMAIN={fqdn}", file=efp)
     print(f"SMTP_AUTO_FROM={'TRUE' if '@gmail.com' in smtp_settings['username'] else 'FALSE' }", file=efp)
 
 

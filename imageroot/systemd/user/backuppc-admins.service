@@ -1,0 +1,17 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Group members change without any event, so the timer reads them again
+[Unit]
+Description=Refresh the BackupPC administrators from the admin group
+
+[Service]
+Type=oneshot
+WorkingDirectory=%S/state
+# Skip while the container is missing or its init still writes config.pl
+ExecCondition=/usr/bin/podman exec backuppc-app test -f /run/backuppc-init.done
+ExecStart=/usr/local/bin/runagent discover-ldap
+ExecStart=/usr/local/bin/runagent refresh-admins
+SyslogIdentifier=%u

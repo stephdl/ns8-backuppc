@@ -31,7 +31,6 @@
     "save": "Speichern",
     "backuppc_fqdn": "backuppc Hostname (FQDN)",
     "lets_encrypt": "LE-Zertifikat anfordern",
-    "http_to_https": "HTTPS erzwingen",
     "enabled": "Aktiviert",
     "disabled": "Deaktiviert",
     "advanced": "Erweitert",
@@ -45,7 +44,10 @@
     "choose_the_user_domain_to_use": "Sie können entscheiden, ob Sie eine LDAP-basierte Authentifizierung oder eine grundlegende Authentifizierung für nur einen Administrator verwenden möchten",
     "auth_username": "Benutzername",
     "auth_password": "Passwort",
-    "basic_authentication": "Grundlegende Authentifizierung"
+    "basic_authentication": "Grundlegende Authentifizierung",
+    "admin_group": "Administratorengruppe",
+    "admin_group_helper": "Mitglieder dieser Gruppe sind BackupPC-Administratoren. Leer lassen, um das bisherige Administratorkonto zu behalten. Die Mitglieder werden stündlich und beim Neustart des Dienstes aktualisiert.",
+    "admin_group_string_lte": "Darf höchstens 256 Zeichen lang sein"
   },
   "about": {
     "title": "Über"

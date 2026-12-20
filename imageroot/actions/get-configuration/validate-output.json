@@ -6,11 +6,12 @@
     "examples": [
         {
             "host": "backuppc.domain.org",
-            "http2https": true,
             "lets_encrypt": true,
             "ldap_domain": "domain.org",
             "auth_pass": "password",
             "auth_user": "user",
+            "admin_group": "domain admins",
+            "admin_email": "admin@domain.org",
             "user_domains_list": [
                 {
                     "name": "rocky9-pve4.org",
@@ -28,11 +29,12 @@
     "type": "object",
     "required": [
         "host",
-        "http2https",
         "lets_encrypt",
         "ldap_domain",
         "auth_pass",
         "auth_user",
+        "admin_group",
+        "admin_email",
         "user_domains_list"
     ],
     "properties": {
@@ -46,11 +48,6 @@
             "title": "Let's Encrypt certificate",
             "description": "Request a valid Let's Encrypt certificate."
         },
-        "http2https": {
-            "type": "boolean",
-            "title": "HTTP to HTTPS redirection",
-            "description": "Redirect all the HTTP requests to HTTPS"
-        },
         "ldap_domain": {
             "type": "string",
             "description": "LDAP domain name, like 'domain.org'"
@@ -62,6 +59,14 @@
         "auth_user": {
             "type": "string",
             "description": "User for the authentication"
+        },
+        "admin_group": {
+            "type": "string",
+            "description": "User domain group whose members are BackupPC administrators, empty when unset"
+        },
+        "admin_email": {
+            "type": "string",
+            "description": "Email address that receives the BackupPC alerts, empty when unset"
         },
         "user_domains_list": {
             "type": "array",

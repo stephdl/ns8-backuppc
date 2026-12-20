@@ -1,0 +1,51 @@
+Compare CGI admin and host users by exact name, without case
+
+CgiAdminUsers matched a substring, so "doe" was admin when "john.doe"
+was in the list. LDAP accepts any case at login, so "BPCUSER" must see
+the hosts of "bpcuser".
+
+--- a/lib/BackupPC/CGI/Lib.pm
++++ b/lib/BackupPC/CGI/Lib.pm
+@@ -359,18 +359,30 @@
+         }
+     }
+     if ( $Conf{CgiAdminUsers} ne "" ) {
+-        $Privileged ||= ($Conf{CgiAdminUsers} =~ /\b\Q$User\E\b/);
++        $Privileged ||= grep { lc($_) eq lc($User) } split(/\s+/, $Conf{CgiAdminUsers});
+         $Privileged ||= $Conf{CgiAdminUsers} eq "*";
+     }
+     $PrivAdmin = $Privileged;
+     return $Privileged if ( !defined($host) );
+ 
+-    $Privileged ||= $User eq $Hosts->{$host}{user};
+-    $Privileged ||= defined($Hosts->{$host}{moreUsers}{$User});
++    $Privileged ||= UserOwnsHost($host);
+     return $Privileged;
+ }
+ 
+ #
++# Returns true if $User is the user or one of the moreUsers of $host.
++# Login names are compared without case, since LDAP accepts any case.
++#
++sub UserOwnsHost
++{
++    my($host) = @_;
++
++    return 0 if ( $User eq "" || !defined($Hosts->{$host}) );
++    return 1 if ( lc($Hosts->{$host}{user} // "") eq lc($User) );
++    return scalar(grep { lc($_) eq lc($User) } keys(%{$Hosts->{$host}{moreUsers} || {}}));
++}
++
++#
+ # Returns the list of hosts that should appear in the navigation bar
+ # for this user.  If $getAll is set, the admin gets all the hosts.
+ # Otherwise, regular users get hosts for which they are the user or
+@@ -384,7 +396,7 @@
+     if ( $getAll && CheckPermission() ) {
+         @hosts = sort keys %$Hosts;
+     } else {
+-        @hosts = sort grep { $Hosts->{$_}{user} eq $User || defined($Hosts->{$_}{moreUsers}{$User}) } keys(%$Hosts);
++        @hosts = sort grep { UserOwnsHost($_) } keys(%$Hosts);
+     }
+     return @hosts;
+ }

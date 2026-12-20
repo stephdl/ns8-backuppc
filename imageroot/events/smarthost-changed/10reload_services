@@ -7,4 +7,6 @@
 
 set -e
 
-systemctl --user try-reload-or-restart backuppc.service
+# The SMTP_* values are fixed when the container starts, a reload would not
+# change them
+systemctl --user try-restart backuppc.service backuppc-app.service

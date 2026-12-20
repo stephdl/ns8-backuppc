@@ -6,17 +6,17 @@
     "examples": [
         {
             "host": "backuppc.domain.org",
-            "http2https": true,
             "lets_encrypt": true,
             "ldap_domain": "domain.org",
             "auth_pass": "password",
-            "auth_user": "user"
+            "auth_user": "user",
+            "admin_group": "domain admins",
+            "admin_email": "admin@domain.org"
         }
     ],
     "type": "object",
     "required": [
         "host",
-        "http2https",
         "lets_encrypt",
         "ldap_domain",
         "auth_pass",
@@ -37,7 +37,7 @@
         "http2https": {
             "type": "boolean",
             "title": "HTTP to HTTPS redirection",
-            "description": "Redirect all the HTTP requests to HTTPS"
+            "description": "Ignored: HTTP requests are always redirected to HTTPS. Still accepted for old callers."
         },
         "ldap_domain": {
             "type": "string",
@@ -51,6 +51,24 @@
         "auth_user": {
             "type": "string",
             "description": "User for the authentication"
+        },
+        "admin_group": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Members of this user domain group are BackupPC administrators. Empty keeps the legacy administrator list."
+        },
+        "admin_email": {
+            "description": "Email address that receives the BackupPC alerts. Empty keeps the default.",
+            "anyOf": [
+                {
+                    "type": "string",
+                    "maxLength": 0
+                },
+                {
+                    "type": "string",
+                    "format": "email"
+                }
+            ]
         }
     }
 }

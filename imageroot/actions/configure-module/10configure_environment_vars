@@ -6,6 +6,7 @@
 #
 
 import json
+import os
 import sys
 import agent
 
@@ -17,6 +18,15 @@ agent.set_env("LDAP_DOMAIN", data["ldap_domain"])
 agent.set_env("AUTH_METHOD", 'BASIC' if data["ldap_domain"] == "basic" else 'LDAP')
 agent.set_env("AUTH_PASS", data.get("auth_pass", ""))
 agent.set_env("AUTH_USER", data.get("auth_user", ""))
+
+# A missing key keeps the stored value. A first configuration, without
+# TRAEFIK_HOST yet, gets the default admin group.
+if "admin_group" in data:
+    agent.set_env("ADMIN_GROUP", data["admin_group"].strip())
+elif not os.getenv("TRAEFIK_HOST"):
+    agent.set_env("ADMIN_GROUP", "domain admins")
+if "admin_email" in data:
+    agent.set_env("ADMIN_EMAIL", data["admin_email"].strip())
 
 # bind to the user domain
 if data["ldap_domain"] != "basic":

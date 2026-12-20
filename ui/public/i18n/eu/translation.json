@@ -31,7 +31,6 @@
     "save": "Gorde",
     "backuppc_fqdn": "backuppc host-izen osoa (FQDN)",
     "lets_encrypt": "LE ziurtagiria eskatu",
-    "http_to_https": "HTTPS behartu",
     "enabled": "Aktibatuta",
     "disabled": "Desaktibatuta",
     "advanced": "Aurreratua",
@@ -45,7 +44,10 @@
     "choose_the_user_domain_to_use": "LDAP oinarritutako autentifikazioa edo administratzaile bakar batentzat autentifikazio oinarrizkoa erabiltzea aukeratu dezakezu",
     "auth_username": "Erabiltzaile izena",
     "auth_password": "Pasahitza",
-    "basic_authentication": "Autentifikazio oinarrizkoa"
+    "basic_authentication": "Autentifikazio oinarrizkoa",
+    "admin_group": "Administratzaileen taldea",
+    "admin_group_helper": "Talde honetako kideak BackupPC-ren administratzaileak dira. Utzi hutsik administratzaile kontu zaharra mantentzeko. Kideak orduro eguneratzen dira eta zerbitzua berrabiaraztean.",
+    "admin_group_string_lte": "Gehienez 256 karaktere izan behar ditu"
   },
   "about": {
     "title": "Honi buruz"

@@ -17,7 +17,9 @@ data = json.load(sys.stdin)
 
 # Setup default values
 host = data.get("host")
-h2hs = data.get("http2https", True)
+# The UI holds admin rights and basic passwords: always redirect to HTTPS.
+# The http2https input is still accepted for old callers, and ignored.
+h2hs = True
 le = data.get("lets_encrypt", False)
 
 # Talk with agent using file descriptor.
