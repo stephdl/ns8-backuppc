@@ -55,7 +55,7 @@ A file of the old backup restores with the right md5
 
 The hosts and SSH keys are kept
     ${state} =    Module state
-    @{missing} =    Evaluate    [l for l in $state_before.splitlines() if l not in $state.splitlines()]
+    ${missing} =    Evaluate    sorted(set($state_before.splitlines()) - set($state.splitlines()))
     Should Be Empty    ${missing}    changed or lost after the update
     ${list} =    BackupPC command    cat /var/lib/backuppc/pc/${CLIENT_HOST}/backups
     Should Contain    ${list}    ${backups_before}

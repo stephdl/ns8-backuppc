@@ -251,12 +251,12 @@ Restore is done
 
 Local md5 list
     [Arguments]    ${dir}
-    ${out} =    Execute Command    cd ${dir} && find . -type f -exec md5sum {} + | sort -k2
+    ${out} =    Execute Command    cd ${dir} && find . -type f -exec md5sum {} + | LC_ALL=C sort -k2
     RETURN    ${out}
 
 Client md5 list
     [Arguments]    ${share}
-    ${out} =    Client command    cd ${share} && find . -type f -exec md5sum {} + | sort -k2
+    ${out} =    Client command    cd ${share} && find . -type f -exec md5sum {} + | LC_ALL=C sort -k2
     RETURN    ${out}
 
 Client stat
