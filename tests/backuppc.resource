@@ -38,6 +38,14 @@ ${SMB_USER}         bpcsmb
 ${SMB_PASS}         BpcSmb2026Ci
 ${SMB_DIR}          /data/smb
 ${SMB_NONASCII}     café-été.txt
+# A vsftpd container plays an ftp server. Same image pin as the client, vsftpd comes from apk.
+${FTP_NAME}         bpc-ci-ftp
+${FTP_HOST}         bpc-ftp
+${FTP_USER}         bpcftp
+${FTP_PASS}         BpcFtp2026Ci
+${FTP_DIR}          /data/ftp
+${FTP_PORT}         10021
+${FTP_NONASCII}     café-été.txt
 ${CLIENT_HOST}      bpc-client
 ${CLIENT_TAR_HOST}  bpc-client-tar
 # Pinned, small SMTP catcher with an API
@@ -149,6 +157,40 @@ Samba md5 list
     ${out} =    Samba command    cd ${dir} && find . ${prune} -type f -exec md5sum {} + | LC_ALL=C sort -k2
     RETURN    ${out}
 
+Ftp command
+    [Arguments]    ${command}
+    ${b64} =    Evaluate    base64.b64encode($command.encode()).decode()    modules=base64
+    ${out}  ${err}  ${rc} =    Execute Command
+    ...    podman exec ${FTP_NAME} sh -c "$(echo ${b64} | base64 -d)"
+    ...    return_stdout=True    return_stderr=True    return_rc=True
+    Should Be Equal As Integers    ${rc}    0    ${command}${\n}stdout: ${out}${\n}stderr: ${err}
+    RETURN    ${out}
+
+Start the ftp server
+    [Documentation]    A rootful alpine container with vsftpd, on the host network and bound to the
+    ...                node loopback only. The module pod reaches it at the slirp host address, so
+    ...                passive answers must name that address, not 127.0.0.1.
+    ${running} =    Execute Command    podman ps --quiet --filter 'name=^${FTP_NAME}$'
+    IF    not $running
+        Execute Command    podman rm -f ${FTP_NAME}
+        ${rc} =    Execute Command
+        ...    podman run -d --name ${FTP_NAME} --network host ${CLIENT_IMAGE} sh -c 'apk add --no-cache vsftpd && mkdir -p /etc/vsftpd /var/run/vsftpd/empty && printf "listen=YES\\nlisten_ipv6=NO\\nlisten_address=127.0.0.1\\nlisten_port=${FTP_PORT}\\nbackground=NO\\nanonymous_enable=NO\\nlocal_enable=YES\\nwrite_enable=YES\\nlocal_umask=022\\ncheck_shell=NO\\npasv_enable=YES\\npasv_address=${CLIENT_ADDR}\\npasv_min_port=10030\\npasv_max_port=10039\\nseccomp_sandbox=NO\\nisolate=NO\\nisolate_network=NO\\n" > /etc/vsftpd/vsftpd.conf && adduser -D -h ${FTP_DIR} ${FTP_USER} && echo "${FTP_USER}:${FTP_PASS}" | chpasswd && exec vsftpd /etc/vsftpd/vsftpd.conf'
+        ...    return_rc=True    return_stdout=False
+        Should Be Equal As Integers    ${rc}    0
+    END
+    Wait Until Keyword Succeeds    180 seconds    3 seconds    Ftp command    pgrep -x vsftpd
+    # Known content, with a sub dir and a non-ASCII name, owned by the ftp user
+    Ftp command    test -f ${FTP_DIR}/a.txt || { mkdir -p ${FTP_DIR}/sub && printf "alpha\\n" > ${FTP_DIR}/a.txt && head -c 300000 /dev/urandom > ${FTP_DIR}/sub/random.bin && printf "accent\\n" > "${FTP_DIR}/sub/${FTP_NONASCII}" && chown -R ${FTP_USER} ${FTP_DIR} ; }
+    # Proves login and a passive data connection from the module pod, through slirp
+    Wait Until Keyword Succeeds    60 seconds    3 seconds    BackupPC command
+    ...    perl -MNet::FTP -e '$f = Net::FTP->new("${CLIENT_ADDR}", Port => ${FTP_PORT}, Passive => 1) or die "connect"; $f->login("${FTP_USER}", "${FTP_PASS}") or die "login"; @l = $f->dir("${FTP_DIR}"); die "empty" unless @l;'
+
+Ftp md5 list
+    [Documentation]    md5 of every file under a dir of the ftp server, sorted
+    [Arguments]    ${dir}
+    ${out} =    Ftp command    cd ${dir} && find . -type f -exec md5sum {} + | LC_ALL=C sort -k2
+    RETURN    ${out}
+
 Start the client
     [Documentation]    A rootful alpine container with sshd, rsync and tar plays the machine to
     ...                back up. It uses the host network, bound to the node loopback only.
@@ -189,6 +231,15 @@ Host configuration
         ...    $Conf{SmbShareUserName} = '${SMB_USER}';
         ...    $Conf{SmbSharePasswd} = '${SMB_PASS}';
         ...    $Conf{SmbClientPath} = '/usr/bin/smbclient';
+    ELSE IF    '${method}' == 'ftp'
+        ${conf} =    Catenate    SEPARATOR=\n
+        ...    $Conf{XferMethod} = 'ftp';
+        ...    $Conf{FtpShareName} = ['${FTP_DIR}'];
+        ...    $Conf{FtpUserName} = '${FTP_USER}';
+        ...    $Conf{FtpPasswd} = '${FTP_PASS}';
+        ...    $Conf{FtpPassive} = 1;
+        ...    $Conf{FtpPort} = ${FTP_PORT};
+        ...    $Conf{FtpFollowSymlinks} = 0;
     ELSE
         ${conf} =    Catenate    SEPARATOR=\n
         ...    $Conf{XferMethod} = 'tar';

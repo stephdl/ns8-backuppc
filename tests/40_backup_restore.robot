@@ -13,6 +13,8 @@ ${USER_CRED}    ${LDAP_USER}:${LDAP_PASS}
 @{nums}
 @{states}
 ${SMB_NUM}    ${EMPTY}
+${FTP_NUM}    ${EMPTY}
+${FTP_MD5}    ${EMPTY}
 
 *** Test Cases ***
 Full, incremental and second full rsync backups
@@ -111,3 +113,31 @@ An smb restore to a sub dir of the share gives the right md5
     ${md5} =    Samba md5 list    ${SMB_DIR}/restored
     Should Contain    ${md5}    ${SMB_NONASCII}
     Should Be Equal    ${md5}    ${expected}
+
+A full and an incremental ftp backup are clean
+    Start the ftp server
+    Add a host    ${FTP_HOST}    ${LDAP_USER}    ftp
+    ${num} =    Run a dump    ${FTP_HOST}    f
+    Last backup is clean    ${FTP_HOST}    full
+    # The backup list is not enough: the files must be in the backup
+    ${list} =    BackupPC command    ${BPC_BIN}/BackupPC_ls -h ${FTP_HOST} -n ${num} -s ${FTP_DIR} -R /
+    Should Contain    ${list}    a.txt
+    Should Contain    ${list}    sub/random.bin
+    Should Contain    ${list}    ${FTP_NONASCII}
+    # The size changes, so the incremental sees it even with the minute precision of ftp times
+    Ftp command    printf "second\\n" > ${FTP_DIR}/second.txt && printf "alpha changed\\n" >> ${FTP_DIR}/a.txt && chown ${FTP_USER} ${FTP_DIR}/second.txt
+    ${num} =    Run a dump    ${FTP_HOST}    i
+    Last backup is clean    ${FTP_HOST}    incr
+    ${list} =    BackupPC command    ${BPC_BIN}/BackupPC_ls -h ${FTP_HOST} -n ${num} -s ${FTP_DIR} -R /
+    Should Contain    ${list}    second.txt
+    ${md5} =    Ftp md5 list    ${FTP_DIR}
+    Set Suite Variable    ${FTP_NUM}    ${num}
+    Set Suite Variable    ${FTP_MD5}    ${md5}
+
+An ftp restore gives the right md5
+    [Documentation]    A download, not a direct restore: BackupPC 4.4.0 disables the direct restore of ftp hosts.
+    Should Not Be Empty    ${FTP_NUM}    the ftp backup case did not pass
+    ${dir} =    Download restore    ${FTP_HOST}    ${FTP_NUM}    tar    ${FTP_DIR}    ${USER_CRED}
+    ${md5} =    Local md5 list    ${dir}
+    Should Contain    ${md5}    ${FTP_NONASCII}
+    Should Be Equal    ${md5}    ${FTP_MD5}
