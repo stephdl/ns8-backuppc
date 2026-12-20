@@ -31,6 +31,9 @@ ${CLIENT_ADDR}      10.0.2.2
 ${BPC_BIN}          /usr/local/BackupPC/bin
 ${CLIENT_HOST}      bpc-client
 ${CLIENT_TAR_HOST}  bpc-client-tar
+# Pinned, small SMTP catcher with an API
+${MAIL_IMAGE}       docker.io/axllent/mailpit:v1.29.1
+${SMARTHOST_SAVED}  ${NONE}
 
 *** Keywords ***
 Login to cluster-admin
@@ -263,3 +266,58 @@ Client stat
     [Arguments]    ${path}
     ${out} =    Client command    stat -c "%u:%g:%a" ${path}
     RETURN    ${out}
+
+Node address
+    [Documentation]    The primary address of the node. The module pod reaches it through the
+    ...                host stack, and the smarthost check connects to it from the node itself.
+    ${addr} =    Execute Command    ip -4 route get 1.1.1.1 | grep -o 'src [0-9.]*' | cut -d' ' -f2
+    Should Not Be Empty    ${addr}
+    RETURN    ${addr.strip()}
+
+Start a mail catcher
+    [Documentation]    Mailpit on the host network, bound to the node address for SMTP and to the
+    ...                loopback for its API. Small, pinned, and its API lists what it received,
+    ...                which a bare SMTP sink in alpine would not.
+    [Arguments]    ${name}    ${smtp_port}    ${api_port}
+    ${addr} =    Node address
+    Execute Command    podman rm -f ${name}
+    ${out}  ${err}  ${rc} =    Execute Command
+    ...    podman run -d --name ${name} --network host ${MAIL_IMAGE} --smtp ${addr}:${smtp_port} --listen 127.0.0.1:${api_port}
+    ...    return_stdout=True    return_stderr=True    return_rc=True
+    Should Be Equal As Integers    ${rc}    0    ${out}${\n}${err}
+    Wait Until Keyword Succeeds    60 seconds    2 seconds    Catcher messages    ${api_port}
+
+Catcher messages
+    [Documentation]    Recipients of every mail the catcher holds, one per entry
+    [Arguments]    ${api_port}
+    ${json} =    Execute Command    curl -sf http://127.0.0.1:${api_port}/api/v1/messages
+    ${to} =    Evaluate    [t['Address'].lower() for m in json.loads($json)['messages'] for t in m['To']]    modules=json
+    RETURN    ${to}
+
+Read the smarthost
+    ${smarthost} =    Run task    cluster/get-smarthost    null
+    RETURN    ${smarthost}
+
+Set the smarthost
+    [Arguments]    ${host}    ${port}    ${enabled}=true
+    Run task    cluster/set-smarthost
+    ...    {"host":"${host}","port":${port},"username":"","password":"","enabled":${enabled},"encrypt_smtp":"none","tls_verify":false}
+
+Restore the smarthost
+    [Documentation]    Put back the setting saved before the mail cases, else disable it
+    ${saved} =    Get Variable Value    ${SMARTHOST_SAVED}    ${NONE}
+    IF    $saved is None
+        Set the smarthost    localhost    587    false
+        RETURN
+    END
+    ${host} =    Set Variable    ${saved}[host]
+    ${enc} =    Set Variable    ${saved}[encrypt_smtp]
+    ${verify} =    Evaluate    str($saved['tls_verify']).lower()
+    ${enabled} =    Evaluate    str($saved['enabled']).lower()
+    Run task    cluster/set-smarthost
+    ...    {"host":"${host}","port":${saved}[port],"username":"${saved}[username]","password":"${saved}[password]","enabled":${enabled},"encrypt_smtp":"${enc}","tls_verify":${verify}}
+
+Mail arrived
+    [Arguments]    ${api_port}    ${recipient}
+    ${to} =    Catcher messages    ${api_port}
+    Should Contain    ${to}    ${recipient.lower()}
