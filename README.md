@@ -30,6 +30,10 @@ Launch `configure-module`, by setting the following parameters:
 HTTP requests are always redirected to HTTPS. The old `http2https` key is
 still accepted and ignored.
 
+For API callers: `auth_user` and `auth_pass` are required in LDAP mode too.
+Send empty strings when they are not used. Basic mode is
+`"ldap_domain": "basic"`.
+
 Example:
 
 ```
