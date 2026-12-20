@@ -7,11 +7,11 @@ Resource    backuppc.resource
 
 *** Test Cases ***
 Check if backuppc is installed correctly
-    # install: the image under test. update: the stable release of the stephdl forge,
+    # install: the image under test. update: the stable release of the nethforge,
     # that 15_update moves to the image under test.
     IF    '${SCENARIO}' == 'update'
-        Enable the stephdl forge
-        ${image} =    Set Variable    backuppc
+        Enable the nethforge
+        ${image} =    Set Variable    BackupPC
     ELSE
         ${image} =    Set Variable    ${IMAGE_URL}
     END

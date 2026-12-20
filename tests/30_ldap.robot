@@ -11,6 +11,8 @@ Configure the LDAP mode
     ...    {"host":"${TEST_HOST}","lets_encrypt":false,"ldap_domain":"${LDAP_DOMAIN}","auth_user":"","auth_pass":"","admin_group":"${admin_group}","admin_email":"${ADMIN_EMAIL}"}
     ...    decode_json=${FALSE}
     Wait Until Keyword Succeeds    90 seconds    3 seconds    Services are active
+    # The service restarts after the configuration: wait for the container and its init
+    Wait Until Keyword Succeeds    120 seconds    3 seconds    BackupPC command    test -f /run/backuppc-init.done
 
 Page of
     [Arguments]    ${user}    ${path}

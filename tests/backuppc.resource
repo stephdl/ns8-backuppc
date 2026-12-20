@@ -13,7 +13,7 @@ ${AUTH_PASS}        Nethesis,1234
 ${ADMIN_EMAIL}      admin@ns8-ci.test
 # Two scenarios, chosen by the CI for each run:
 # - install: add-module installs the image under test on a clean node, then every suite runs on it.
-# - update: add-module installs the stable release of the stephdl forge, 15_update moves it to
+# - update: add-module installs the stable release of the nethforge, 15_update moves it to
 #   the image under test with update-module, then the other suites run on the updated module.
 ${SCENARIO}         install
 # Users of the OpenLDAP domain that 30_ldap creates
@@ -62,16 +62,18 @@ Services are active
     ...    return_rc=True    return_stdout=False
     Should Be Equal As Integers    ${rc}    0
 
-Enable the stephdl forge
-    # The module is published there, not in the default NS8 repositories.
-    # A node that already has it keeps its own entry.
+Enable the nethforge
+    # The stable release is published there, not in the default NS8 repositories.
+    # A node that has it keeps its own name for it, and it may be disabled.
     ${repos} =    Run task    cluster/list-repositories    null
-    ${names} =    Evaluate    [r['name'] for r in $repos]
-    IF    'stephdl' not in ${names}
+    ${found} =    Evaluate    [r for r in $repos if r['url'].rstrip('/') == 'https://forge.nethserver.org/ns8/updates']
+    IF    not $found
         Run task    cluster/add-repository
-        ...    {"name":"stephdl","url":"https://forge.de-labrusse.fr/ns8/updates/","status":true}
+        ...    {"name":"nethforge","url":"https://forge.nethserver.org/ns8/updates/","status":true}
+    ELSE IF    not $found[0]['status']
+        Run task    cluster/alter-repository    {"name":"${found}[0][name]","status":true}
     END
-    # A stale cache would not list backuppc
+    # A stale cache would not list the module
     Run task    cluster/clean-repositories-cache    null
 
 BackupPC command
@@ -79,10 +81,10 @@ BackupPC command
     ...                otherwise. The command travels as base64, so its quotes need no escaping.
     [Arguments]    ${command}    ${user}=backuppc    ${rc_expected}=0
     ${b64} =    Evaluate    base64.b64encode($command.encode()).decode()    modules=base64
-    ${out}  ${rc} =    Execute Command
+    ${out}  ${err}  ${rc} =    Execute Command
     ...    runagent -m ${module_id} podman exec -u ${user} backuppc-app sh -c "$(echo ${b64} | base64 -d)"
-    ...    return_rc=True    return_stderr=False
-    Should Be Equal As Integers    ${rc}    ${rc_expected}    ${out}
+    ...    return_stdout=True    return_stderr=True    return_rc=True
+    Should Be Equal As Integers    ${rc}    ${rc_expected}    ${command}${\n}stdout: ${out}${\n}stderr: ${err}
     RETURN    ${out}
 
 Write a file in BackupPC
@@ -94,10 +96,10 @@ Write a file in BackupPC
 Client command
     [Arguments]    ${command}
     ${b64} =    Evaluate    base64.b64encode($command.encode()).decode()    modules=base64
-    ${out}  ${rc} =    Execute Command
+    ${out}  ${err}  ${rc} =    Execute Command
     ...    podman exec ${CLIENT_NAME} sh -c "$(echo ${b64} | base64 -d)"
-    ...    return_rc=True    return_stderr=False
-    Should Be Equal As Integers    ${rc}    0    ${out}
+    ...    return_stdout=True    return_stderr=True    return_rc=True
+    Should Be Equal As Integers    ${rc}    0    ${command}${\n}stdout: ${out}${\n}stderr: ${err}
     RETURN    ${out}
 
 Start the client
@@ -137,7 +139,7 @@ Host configuration
         ${conf} =    Catenate    SEPARATOR=\n
         ...    $Conf{XferMethod} = 'tar';
         ...    $Conf{TarShareName} = ['/data/tar'];
-        ...    $Conf{TarClientPath} = '/usr/bin/tar';
+        ...    $Conf{TarClientPath} = '/bin/tar';
         ...    $Conf{TarClientCmd} = '$sshPath ${ssh} -n $host env LC_ALL=C $tarPath -c -v -f - -C $shareName+ --totals';
         ...    $Conf{TarClientRestoreCmd} = '$sshPath ${ssh} $host env LC_ALL=C $tarPath -x -p --numeric-owner --same-owner -v -f - -C $shareName+';
     END
@@ -155,6 +157,8 @@ Add a host
     ...                The backups already made are kept.
     [Arguments]    ${name}    ${user}    ${method}=rsync
     ${conf} =    Host configuration    ${method}
+    # A fresh install has no per-host config directory
+    BackupPC command    mkdir -p /etc/backuppc/pc && chown backuppc:backuppc /etc/backuppc/pc    user=root
     Write a file in BackupPC    /etc/backuppc/pc/${name}.pl    ${conf}
     BackupPC command    grep -v "^${name} " /etc/backuppc/hosts > /tmp/hosts.new; cat /tmp/hosts.new > /etc/backuppc/hosts; echo "${name} 0 ${user}" >> /etc/backuppc/hosts; rm -f /tmp/hosts.new
     # The daemon may still be starting: send the reload again until it lists the host
@@ -170,12 +174,12 @@ Run a dump
     ...                Returns the number of the new backup.
     [Arguments]    ${host}    ${mode}
     ${before} =    Backup count    ${host}
-    ${out}  ${rc} =    Execute Command
+    ${out}  ${err}  ${rc} =    Execute Command
     ...    runagent -m ${module_id} podman exec -u backuppc backuppc-app ${BPC_BIN}/BackupPC_dump -${mode} ${host}
-    ...    return_rc=True
-    Should Be Equal As Integers    ${rc}    0    ${out}
+    ...    return_stdout=True    return_stderr=True    return_rc=True
+    Should Be Equal As Integers    ${rc}    0    stdout: ${out}${\n}stderr: ${err}
     ${after} =    Backup count    ${host}
-    Should Be Equal As Integers    ${after}    ${{int($before) + 1}}    ${out}
+    Should Be Equal As Integers    ${after}    ${{int($before) + 1}}    stdout: ${out}${\n}stderr: ${err}
     ${num} =    BackupPC command    tail -n 1 /var/lib/backuppc/pc/${host}/backups | cut -f1
     RETURN    ${num}
 

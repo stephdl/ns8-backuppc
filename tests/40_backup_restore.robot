@@ -9,6 +9,9 @@ Resource    backuppc.resource
 ${SHARE}    /data/rsync
 ${TAR_SHARE}    /data/tar
 ${USER_CRED}    ${LDAP_USER}:${LDAP_PASS}
+# Filled by the first case: the others fail clearly when it did not pass
+@{nums}
+@{states}
 
 *** Test Cases ***
 Full, incremental and second full rsync backups
@@ -40,6 +43,7 @@ Full, incremental and second full rsync backups
     Set Suite Variable    ${nums}
 
 Each rsync backup restores with the right md5
+    Should Not Be Empty    ${nums}    the first case did not make the backups
     FOR    ${num}    ${expected}    IN ZIP    ${nums}    ${states}
         ${dir} =    Download restore    ${CLIENT_HOST}    ${num}    tar    ${SHARE}    ${USER_CRED}
         ${md5} =    Local md5 list    ${dir}
@@ -56,6 +60,7 @@ Tar over SSH backup restores with the right md5
     Should Be Equal    ${md5}    ${expected}
 
 The zip download holds the right files
+    Should Not Be Empty    ${nums}    the first case did not make the backups
     ${dir} =    Download restore    ${CLIENT_HOST}    ${nums}[-1]    zip    ${SHARE}    ${USER_CRED}
     ${md5} =    Local md5 list    ${dir}
     Should Be Equal    ${md5}    ${states}[-1]
@@ -64,6 +69,7 @@ The zip download holds the right files
     Should Contain    ${names}    third.txt
 
 The tar download holds the right files
+    Should Not Be Empty    ${nums}    the first case did not make the backups
     ${dir} =    Download restore    ${CLIENT_HOST}    ${nums}[-1]    tar    ${SHARE}    ${USER_CRED}
     ${names} =    Execute Command    tar -tf ${dir}.tar
     Should Contain    ${names}    a.txt
@@ -73,6 +79,7 @@ The tar download holds the right files
     Should Be Equal    ${md5}    ${states}[-1]
 
 A restore in place gives back content, owner and mode
+    Should Not Be Empty    ${nums}    the first case did not make the backups
     ${owner} =    Client stat    ${SHARE}/owned.txt
     Should Be Equal    ${owner}    1234:1234:640
     Client command    printf "damaged\\n" > ${SHARE}/a.txt && chown 99:99 ${SHARE}/owned.txt && chmod 600 ${SHARE}/owned.txt

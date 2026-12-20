@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation    Runs only in the update scenario. 10_install installed the stable release of
-...              the stephdl forge: move it to the image under test and check that nothing set
+...              the nethforge: move it to the image under test and check that nothing set
 ...              or saved is lost.
 Library    SSHLibrary
 Resource    backuppc.resource
