@@ -147,7 +147,10 @@
                       })
                     }}
                   </div>
-                  <div v-if="health.disk.mount" class="card-row muted break-word">
+                  <div
+                    v-if="health.disk.mount"
+                    class="card-row muted break-word"
+                  >
                     {{ $t("status.disk_mount", { mount: health.disk.mount }) }}
                   </div>
                 </template>
