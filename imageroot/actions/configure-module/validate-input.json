@@ -11,7 +11,8 @@
             "auth_pass": "password",
             "auth_user": "user",
             "admin_group": "domain admins",
-            "admin_email": "admin@domain.org"
+            "admin_email": "admin@domain.org",
+            "backup_pool": false
         }
     ],
     "type": "object",
@@ -56,6 +57,11 @@
             "type": "string",
             "maxLength": 256,
             "description": "Members of this user domain group are BackupPC administrators. Empty keeps the legacy administrator list."
+        },
+        "backup_pool": {
+            "type": "boolean",
+            "title": "Pool in the cluster backup",
+            "description": "Add the BackupPC pool to the cluster backup. BackupPC stops while the backup runs. A missing key keeps the stored value."
         },
         "admin_email": {
             "description": "Email address that receives the BackupPC alerts. Empty keeps the default.",

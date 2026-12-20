@@ -20,5 +20,8 @@ data = {
 for key, evar in (('admin_group', 'ADMIN_GROUP'), ('admin_email', 'ADMIN_EMAIL')):
     if evar in os.environ:
         data[key] = os.environ[evar]
+# Instances made before the pool option have no BACKUP_POOL
+if "BACKUP_POOL" in os.environ:
+    data["backup_pool"] = os.environ["BACKUP_POOL"] == "True"
 configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='configure-module', data=data)
 agent.assert_exp(configure_retval['exit_code'] == 0, "The configure-module subtask failed!")

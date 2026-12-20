@@ -31,6 +31,8 @@
     "save": "Gorde",
     "backuppc_fqdn": "backuppc host-izen osoa (FQDN)",
     "lets_encrypt": "LE ziurtagiria eskatu",
+    "backup_pool": "Egin BackupPC biltegiaren babeskopia",
+    "backup_pool_helper": "BackupPC biltegia klusterraren babeskopiari gehitzen dio. Biltegia oso handia izan daiteke. BackupPC gelditu egiten da klusterraren babeskopian zehar, eta gero berriro abiarazten da.",
     "enabled": "Aktibatuta",
     "disabled": "Desaktibatuta",
     "advanced": "Aurreratua",

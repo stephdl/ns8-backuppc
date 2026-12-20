@@ -12,6 +12,7 @@
             "auth_user": "user",
             "admin_group": "domain admins",
             "admin_email": "admin@domain.org",
+            "backup_pool": false,
             "user_domains_list": [
                 {
                     "name": "rocky9-pve4.org",
@@ -35,6 +36,7 @@
         "auth_user",
         "admin_group",
         "admin_email",
+        "backup_pool",
         "user_domains_list"
     ],
     "properties": {
@@ -67,6 +69,10 @@
         "admin_email": {
             "type": "string",
             "description": "Email address that receives the BackupPC alerts, empty when unset"
+        },
+        "backup_pool": {
+            "type": "boolean",
+            "description": "True when the BackupPC pool is in the cluster backup"
         },
         "user_domains_list": {
             "type": "array",

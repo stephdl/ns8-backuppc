@@ -78,12 +78,12 @@ Helper scripts in the container:
 
 | Volume | In the container | Content | In the cluster backup |
 |---|---|---|---|
-| `data` | `/var/lib/backuppc` | The backup pool and the backups of every computer | no |
+| `data` | `/var/lib/backuppc` | The backup pool and the backups of every computer | only with `BACKUP_POOL` |
 | `conf` | `/etc/backuppc` | `config.pl`, `hosts`, `pc/*.pl`, `.managed-admins` | yes |
 | `home` | `/home/backuppc` | `.ssh`: keys and `known_hosts` of BackupPC | yes |
 | `logs` | `/www/logs` | BackupPC logs | yes |
 
-The list of saved volumes is `imageroot/etc/state-include.conf`. The module environment file is saved as well.
+The list of saved volumes is `imageroot/etc/state-include.conf`. The module environment file is saved as well. `data` is in that list, so a restore always mounts the pool volume. `imageroot/etc/state-exclude.conf` keeps it out of the backup unless `BACKUP_POOL` is `True`. See [Cluster backup hooks](#cluster-backup-hooks).
 
 ## Environment variables
 
@@ -99,6 +99,7 @@ The module keeps its settings in `state/environment`. The main keys:
 | `AUTH_USER`, `AUTH_PASS` | configure-module | The basic user |
 | `ADMIN_GROUP` | configure-module | Admin group. Read by `discover-ldap`, not passed to the container |
 | `ADMIN_EMAIL` | configure-module | Address of the alerts |
+| `BACKUP_POOL` | configure-module | `True` puts the `data` volume in the cluster backup. Missing means off. Not passed to the container |
 | `BACKUPPC_APP_IMAGE` | NS8 | Image of the container |
 | `TCP_PORT` | NS8 | Local port of Traefik's route |
 
@@ -138,6 +139,18 @@ The input of `configure-module` is checked against `validate-input.json`. The an
 - `05remove_old_image_env`: removes `DOCKER_BACKUPPC_IMAGE`.
 - `10force_https`: sets the Traefik route again, with the HTTPS redirect.
 - `20restart`: restarts the services and enables the admin timer on old installs.
+
+## Cluster backup hooks
+
+The core runs `bin/module-dump-state` before the cluster backup, and `bin/module-cleanup-state` after a good one. The core holds the lock `state/.module-backup.lock` for the whole backup. It reads `state-exclude.conf` after `module-dump-state`.
+
+`module-dump-state` writes `state-exclude.conf` again from `BACKUP_POOL`, at each backup. An update brings back the shipped file, which excludes `data`, and the next backup writes it again. With `BACKUP_POOL` off, it stops nothing. With it on and `backuppc-app.service` active, it:
+
+1. writes the flag `$XDG_RUNTIME_DIR/backuppc-stopped-by-backup`. It is not in `state/`, which is saved,
+2. starts a transient user unit with `systemd-run --user --collect`. The unit runs `flock` on the backup lock, then `module-cleanup-state`. The backup aborts if this unit does not start, and nothing is stopped,
+3. stops `backuppc-app.service` and `backuppc.service`.
+
+`module-cleanup-state` starts `backuppc.service` and `backuppc-app.service` if the flag exists, then removes the flag. The core does not run it when restic fails. The lock is released when the backup ends, good or not, so the transient unit then runs it. After a good backup the second run finds no flag and does nothing. If BackupPC was already stopped, no flag is written and the hooks do not start it.
 
 ## Events
 

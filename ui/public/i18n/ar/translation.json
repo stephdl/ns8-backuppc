@@ -31,6 +31,8 @@
     "save": "حفظ",
     "backuppc_fqdn": "اسم مضيف backuppc (FQDN)",
     "lets_encrypt": "طلب شهادة LE",
+    "backup_pool": "نسخ مجمّع BackupPC احتياطيًا",
+    "backup_pool_helper": "يضيف مجمّع BackupPC إلى النسخ الاحتياطي للعنقود. قد يكون المجمّع كبيرًا جدًا. يتوقف BackupPC أثناء النسخ الاحتياطي للعنقود ثم يعود للعمل بعده.",
     "enabled": "مفعل",
     "disabled": "معطل",
     "advanced": "متقدم",
