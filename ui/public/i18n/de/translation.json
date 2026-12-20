@@ -23,7 +23,17 @@
     "backuppc_webapp": "backuppc Web-App",
     "not_configured": "Nicht konfiguriert",
     "open_webapp": "backuppc öffnen",
-    "configure": "Konfigurieren"
+    "configure": "Konfigurieren",
+    "disk": "Pool-Festplatte",
+    "disk_used": "{percent}% belegt",
+    "disk_detail": "{used} belegt, {free} frei",
+    "disk_mount": "Auf {mount}",
+    "disk_almost_full_title": "Die Pool-Festplatte ist fast voll",
+    "disk_almost_full_description": "{percent}% der Festplatte sind belegt. Wenn die Festplatte voll ist, kann BackupPC die Hosts nicht mehr sichern. Geben Sie Speicherplatz frei oder fügen Sie Speicherplatz hinzu.",
+    "failed_services": "Fehlgeschlagene Dienste",
+    "all_services_running": "Alle Dienste laufen",
+    "search_images": "Images suchen",
+    "search_volumes": "Volumes suchen"
   },
   "settings": {
     "title": "Einstellungen",
@@ -49,7 +59,8 @@
     "basic_authentication": "Grundlegende Authentifizierung",
     "admin_group": "Administratorengruppe",
     "admin_group_helper": "Mitglieder dieser Gruppe sind BackupPC-Administratoren. Leer lassen, um das bisherige Administratorkonto zu behalten. Die Mitglieder werden stündlich und beim Neustart des Dienstes aktualisiert.",
-    "admin_group_string_lte": "Darf höchstens 256 Zeichen lang sein"
+    "admin_group_string_lte": "Darf höchstens 256 Zeichen lang sein",
+    "auth_password_keep_helper": "Leer lassen, um das aktuelle Passwort beizubehalten"
   },
   "about": {
     "title": "Über"
@@ -65,7 +76,8 @@
     "get-name": "Name abrufen",
     "list-backup-repositories": "Backup-Repositories auflisten",
     "list-backups": "Backups auflisten",
-    "list-installed-modules": "Installierte Module auflisten"
+    "list-installed-modules": "Installierte Module auflisten",
+    "get-health": "Zustand abrufen"
   },
   "error": {
     "error": "Fehler",

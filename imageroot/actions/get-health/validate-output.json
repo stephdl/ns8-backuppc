@@ -1,0 +1,66 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Get backuppc health",
+    "$id": "http://nethserver.org/json-schema/task/output/backuppc/get-health",
+    "description": "Disk usage of the filesystem that holds the data volume",
+    "examples": [
+        {
+            "disk": {
+                "total": 107374182400,
+                "used": 21474836480,
+                "free": 85899345920,
+                "percent": 20,
+                "mount": "/var/lib/nethserver/node/state/backuppc1-data"
+            }
+        },
+        {
+            "disk": null
+        }
+    ],
+    "type": "object",
+    "required": [
+        "disk"
+    ],
+    "properties": {
+        "disk": {
+            "description": "Usage of the disk, null when the volume cannot be read",
+            "oneOf": [
+                {
+                    "type": "null"
+                },
+                {
+                    "type": "object",
+                    "required": [
+                        "total",
+                        "used",
+                        "free",
+                        "percent",
+                        "mount"
+                    ],
+                    "properties": {
+                        "total": {
+                            "type": "integer",
+                            "description": "Size of the disk in bytes"
+                        },
+                        "used": {
+                            "type": "integer",
+                            "description": "Used bytes"
+                        },
+                        "free": {
+                            "type": "integer",
+                            "description": "Bytes available to a normal user"
+                        },
+                        "percent": {
+                            "type": "number",
+                            "description": "Used space in percent, from 0 to 100"
+                        },
+                        "mount": {
+                            "type": "string",
+                            "description": "Path that was measured: the bound device of an additional volume, else the volume mountpoint"
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

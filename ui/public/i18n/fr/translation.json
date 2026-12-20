@@ -23,7 +23,17 @@
     "backuppc_webapp": "Application web backuppc",
     "not_configured": "Non configuré",
     "open_webapp": "Ouvrir backuppc",
-    "configure": "Configurer"
+    "configure": "Configurer",
+    "disk": "Disque du pool",
+    "disk_used": "{percent}% utilisé",
+    "disk_detail": "{used} utilisés, {free} libres",
+    "disk_mount": "Sur {mount}",
+    "disk_almost_full_title": "Le disque du pool est presque plein",
+    "disk_almost_full_description": "{percent}% du disque est utilisé. Quand le disque est plein, BackupPC ne peut plus sauvegarder les hôtes. Libérez de l'espace ou ajoutez de l'espace disque.",
+    "failed_services": "Services en échec",
+    "all_services_running": "Tous les services sont en cours d'exécution",
+    "search_images": "Rechercher des images",
+    "search_volumes": "Rechercher des volumes"
   },
   "settings": {
     "title": "Paramètres",
@@ -49,7 +59,8 @@
     "basic_authentication": "Authentification de base",
     "admin_group": "Groupe des administrateurs",
     "admin_group_helper": "Les membres de ce groupe sont administrateurs de BackupPC. Laissez vide pour garder l'ancien compte administrateur. Les membres sont mis à jour toutes les heures et au redémarrage du service.",
-    "admin_group_string_lte": "Doit contenir 256 caractères au maximum"
+    "admin_group_string_lte": "Doit contenir 256 caractères au maximum",
+    "auth_password_keep_helper": "Laisser vide pour conserver le mot de passe actuel"
   },
   "about": {
     "title": "À propos"
@@ -65,7 +76,8 @@
     "get-name": "Obtenir le nom",
     "list-backup-repositories": "Lister les dépôts de sauvegarde",
     "list-backups": "Lister les sauvegardes",
-    "list-installed-modules": "Lister les modules installés"
+    "list-installed-modules": "Lister les modules installés",
+    "get-health": "Obtenir l'état de santé"
   },
   "error": {
     "error": "Erreur",

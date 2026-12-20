@@ -23,7 +23,17 @@
     "backuppc_webapp": "backuppc webapp",
     "not_configured": "Not configured",
     "open_webapp": "Open backuppc",
-    "configure": "Configure"
+    "configure": "Configure",
+    "disk": "Pool disk",
+    "disk_used": "{percent}% used",
+    "disk_detail": "{used} used, {free} free",
+    "disk_mount": "On {mount}",
+    "disk_almost_full_title": "The pool disk is almost full",
+    "disk_almost_full_description": "{percent}% of the disk is used. When the disk is full, BackupPC cannot back up the hosts any more. Free some space or add disk space.",
+    "failed_services": "Failed services",
+    "all_services_running": "All services are running",
+    "search_images": "Search images",
+    "search_volumes": "Search volumes"
   },
   "settings": {
     "title": "Settings",
@@ -49,7 +59,8 @@
     "basic_authentication": "Basic authentication",
     "admin_group": "Administrators group",
     "admin_group_helper": "Members of this group are BackupPC administrators. Leave it empty to keep the legacy administrator account. Members refresh every hour and when the service restarts.",
-    "admin_group_string_lte": "Must be 256 characters or less"
+    "admin_group_string_lte": "Must be 256 characters or less",
+    "auth_password_keep_helper": "Leave empty to keep the current password"
   },
   "about": {
     "title": "About"
@@ -65,7 +76,8 @@
     "get-name": "Get name",
     "list-backup-repositories": "List backup repositories",
     "list-backups": "List backups",
-    "list-installed-modules": "List installed modules"
+    "list-installed-modules": "List installed modules",
+    "get-health": "Get health"
   },
   "error": {
     "error": "Error",

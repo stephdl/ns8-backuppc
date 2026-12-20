@@ -23,7 +23,17 @@
     "backuppc_webapp": "تطبيق backuppc على الويب",
     "not_configured": "غير مكون",
     "open_webapp": "فتح backuppc",
-    "configure": "إعداد"
+    "configure": "إعداد",
+    "disk": "قرص المجمع",
+    "disk_used": "تم استخدام {percent}%",
+    "disk_detail": "المستخدم {used}، المتاح {free}",
+    "disk_mount": "على {mount}",
+    "disk_almost_full_title": "قرص المجمع ممتلئ تقريبًا",
+    "disk_almost_full_description": "تم استخدام {percent}% من القرص. عندما يمتلئ القرص، لا يستطيع BackupPC نسخ المضيفين احتياطيًا. حرّر بعض المساحة أو أضف مساحة قرص.",
+    "failed_services": "الخدمات الفاشلة",
+    "all_services_running": "جميع الخدمات قيد التشغيل",
+    "search_images": "البحث عن الصور",
+    "search_volumes": "البحث عن وحدات التخزين"
   },
   "settings": {
     "title": "الإعدادات",
@@ -49,7 +59,8 @@
     "basic_authentication": "المصادقة الأساسية",
     "admin_group": "مجموعة المسؤولين",
     "admin_group_helper": "أعضاء هذه المجموعة هم مسؤولو BackupPC. اتركه فارغًا للإبقاء على حساب المسؤول القديم. يتم تحديث الأعضاء كل ساعة وعند إعادة تشغيل الخدمة.",
-    "admin_group_string_lte": "يجب ألا يتجاوز 256 حرفًا"
+    "admin_group_string_lte": "يجب ألا يتجاوز 256 حرفًا",
+    "auth_password_keep_helper": "اتركه فارغًا للاحتفاظ بكلمة المرور الحالية"
   },
   "about": {
     "title": "حول"
@@ -65,7 +76,8 @@
     "get-name": "الحصول على الاسم",
     "list-backup-repositories": "قائمة مستودعات النسخ الاحتياطي",
     "list-backups": "قائمة النسخ الاحتياطية",
-    "list-installed-modules": "قائمة الوحدات المثبتة"
+    "list-installed-modules": "قائمة الوحدات المثبتة",
+    "get-health": "الحصول على الحالة الصحية"
   },
   "error": {
     "error": "خطأ",

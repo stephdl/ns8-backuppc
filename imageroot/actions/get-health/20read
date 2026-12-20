@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import os
+import subprocess
+import sys
+
+
+def volume_path(name):
+    """Return the folder that holds the volume data, or None."""
+    out = subprocess.run(["podman", "volume", "inspect", name, "--format", "{{json .}}"],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        print(f"cannot inspect the podman volume {name}: {out.stderr.strip()}", file=sys.stderr)
+        return None
+    try:
+        info = json.loads(out.stdout)
+        info = info[0] if isinstance(info, list) else info
+    except (ValueError, IndexError):
+        print(f"cannot read podman volume inspect {name}", file=sys.stderr)
+        return None
+    options = info.get("Options") or {}
+    # A volume on an additional disk is a bind mount: its mountpoint stays on the root disk
+    bound = options.get("type") == "bind" or "bind" in (options.get("o") or "").split(",")
+    if bound and options.get("device"):
+        return options["device"]
+    return info.get("Mountpoint")
+
+
+def disk_usage(name):
+    path = volume_path(name)
+    if not path:
+        return None
+    try:
+        st = os.statvfs(path)
+    except OSError as ex:
+        # A missing additional disk must not hide the other cards of the Status page
+        print(f"cannot read the disk of {path}: {ex}", file=sys.stderr)
+        return None
+    total = st.f_blocks * st.f_frsize
+    free = st.f_bavail * st.f_frsize
+    used = total - st.f_bfree * st.f_frsize
+    return {"total": total, "used": used, "free": free,
+            "percent": round(used * 100 / total, 1) if total else 0,
+            "mount": path}
+
+
+try:
+    disk = disk_usage("data")
+except Exception as ex:
+    print(f"cannot read the disk usage: {ex}", file=sys.stderr)
+    disk = None
+
+json.dump({"disk": disk}, fp=sys.stdout)
