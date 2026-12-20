@@ -1,0 +1,132 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# The versions are passed by build-images.sh, where Renovate tracks them
+ARG ALPINE_IMAGE=docker.io/library/alpine:3.25.1
+
+FROM ${ALPINE_IMAGE} AS build
+ARG BACKUPPC_VERSION
+ARG BACKUPPC_XS_VERSION
+ARG RSYNC_BPC_VERSION
+
+# Runtime Perl modules are needed here too, for the perl -c gate
+RUN apk add --no-cache \
+        acl-dev \
+        autoconf \
+        automake \
+        build-base \
+        curl \
+        patch \
+        perl \
+        perl-archive-zip \
+        perl-cgi \
+        perl-dev \
+        perl-file-listing \
+        perl-json-xs \
+        perl-time-parsedate \
+        perl-xml-rss \
+        zlib-dev \
+    && addgroup -g 1000 backuppc \
+    && adduser -D -u 1000 -G backuppc -h /home/backuppc -s /sbin/nologin backuppc
+
+WORKDIR /usr/src
+RUN set -e \
+    && curl -fsSL "https://github.com/backuppc/backuppc-xs/releases/download/${BACKUPPC_XS_VERSION}/BackupPC-XS-${BACKUPPC_XS_VERSION}.tar.gz" | tar xz \
+    && cd "BackupPC-XS-${BACKUPPC_XS_VERSION}" \
+    && perl Makefile.PL \
+    && make -j"$(nproc)" \
+    && make test \
+    && make install
+
+# rsync-bpc 3.1.3.3 has no release tarball, so build from the tag archive.
+# The optional rsync features stay off, as in the old image.
+RUN set -e \
+    && mkdir rsync-bpc \
+    && curl -fsSL "https://github.com/backuppc/rsync-bpc/archive/refs/tags/${RSYNC_BPC_VERSION}.tar.gz" | tar xz --strip-components=1 -C rsync-bpc \
+    && cd rsync-bpc \
+    && ./configure --prefix=/usr/local --disable-md2man --disable-openssl --disable-xxhash --disable-zstd --disable-lz4 \
+    && make -j"$(nproc)" \
+    && make install
+
+COPY patches/ /usr/src/patches/
+# perl -c gates every file against this Perl. BackupPC_Admin_SCGI is left
+# out: it needs the SCGI module, and Apache runs the plain CGI.
+RUN set -e \
+    && mkdir BackupPC \
+    && curl -fsSL "https://github.com/backuppc/backuppc/releases/download/${BACKUPPC_VERSION}/BackupPC-${BACKUPPC_VERSION}.tar.gz" | tar xz --strip-components=1 -C BackupPC \
+    && cd BackupPC \
+    && for p in /usr/src/patches/*.patch; do patch -p1 < "$p" || exit 1; done \
+    && for f in $(find lib bin -type f ! -name BackupPC_Admin_SCGI); do perl -Ilib -c "$f" || exit 1; done \
+    && perl configure.pl \
+        --batch \
+        --dest-dir /dest \
+        --config-dir /etc/backuppc/ \
+        --cgi-dir /www/cgi-bin/BackupPC \
+        --data-dir /var/lib/backuppc/ \
+        --hostname localhost \
+        --html-dir /www/html/BackupPC \
+        --html-dir-url /BackupPC \
+        --install-dir /usr/local/BackupPC \
+        --log-dir /www/logs/
+
+FROM ${ALPINE_IMAGE}
+ARG BACKUPPC_VERSION
+LABEL org.opencontainers.image.title="backuppc-app" \
+      org.opencontainers.image.source="https://github.com/stephdl/ns8-backuppc" \
+      org.opencontainers.image.version="${BACKUPPC_VERSION}"
+
+# config.pl in the conf volume stores absolute paths: the links below keep
+# the paths of the old image. sendmail replaces the busybox applet.
+RUN apk add --no-cache \
+        acl-libs \
+        apache2 \
+        apache2-ldap \
+        apache2-utils \
+        bzip2 \
+        font-dejavu \
+        gzip \
+        iputils \
+        msmtp \
+        openssh-client \
+        openssh-keygen \
+        par2cmdline \
+        perl \
+        perl-archive-zip \
+        perl-cgi \
+        perl-file-listing \
+        perl-json-xs \
+        perl-time-parsedate \
+        perl-xml-rss \
+        pigz \
+        rrdtool \
+        rsync \
+        s6-overlay \
+        samba-client \
+        tar \
+        tzdata \
+    && addgroup -g 1000 backuppc \
+    && adduser -D -u 1000 -G backuppc -h /home/backuppc -s /sbin/nologin backuppc \
+    && rm -f /etc/apache2/conf.d/*.conf \
+    && ln -s /usr/bin/par2 /usr/local/bin/par2 \
+    && ln -sf /usr/bin/msmtp /usr/sbin/sendmail \
+    && ln -s /bin/gzip /usr/bin/gzip
+
+COPY --from=build /usr/local/lib/perl5 /usr/local/lib/perl5
+COPY --from=build /usr/local/bin/rsync_bpc /usr/local/bin/rsync_bpc
+COPY --from=build /dest/usr/local/BackupPC /usr/local/BackupPC
+COPY --from=build /dest/www /www
+# configure.pl runs again at each start, to upgrade config.pl in the conf volume
+COPY --from=build /usr/src/BackupPC /usr/src/BackupPC
+COPY rootfs/ /
+
+# Wait for the init oneshot without a time limit, and stop the container if it fails
+ENV S6_CMD_WAIT_FOR_SERVICES_MAXTIME=0 \
+    S6_BEHAVIOUR_IF_STAGE2_FAILS=2 \
+    S6_KEEP_ENV=1
+
+# No USER: s6-overlay runs as root to fix the volume ownership and start
+# Apache. BackupPC and the Apache workers run as the backuppc user.
+EXPOSE 80
+ENTRYPOINT ["/init"]

@@ -1,0 +1,31 @@
+#!/bin/sh
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Usage: backuppc-set-conf NAME VALUE [--if-equal CURRENT]
+# Set a one-line string $Conf{NAME} in config.pl. With --if-equal, change it
+# only when its value is CURRENT, so a value set by hand survives.
+
+set -eu
+
+config=/etc/backuppc/config.pl
+
+if [ "${3:-}" = "--if-equal" ]; then
+    CONF_IF_EQUAL=1
+    CONF_CURRENT="${4:-}"
+else
+    CONF_IF_EQUAL=""
+    CONF_CURRENT=""
+fi
+# perl -i without a suffix leaves no backup file, like the config.ple of sed -ie
+CONF_NAME="$1" CONF_VALUE="$2" CONF_IF_EQUAL="${CONF_IF_EQUAL}" CONF_CURRENT="${CONF_CURRENT}" perl -pi -e '
+    BEGIN {
+        ($v = $ENV{CONF_VALUE}) =~ s/([\\\x27])/\\$1/g;
+        $cur = $ENV{CONF_IF_EQUAL} ? qr/([\x27"])\Q$ENV{CONF_CURRENT}\E\1/ : qr/.*/;
+    }
+    s/^\$Conf\{\Q$ENV{CONF_NAME}\E\}\s*=\s*$cur\s*;\s*$/\$Conf{$ENV{CONF_NAME}} = \x27$v\x27;\n/;
+' "$config"
+chown backuppc:backuppc "$config"
