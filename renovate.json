@@ -3,14 +3,11 @@
   "extends": [
     "local>NethServer/.github:ns8-automerge"
   ],
-  "regexManagers": [
+  "packageRules": [
     {
-      "fileMatch": ["build-images.sh"],
-      "matchStrings": [
-        "docker\\.io/tiredofit/backuppc:(?<currentValue>[-0-9\\.a-z]+)"
-      ],
-      "datasourceTemplate": "docker",
-      "depNameTemplate": "tiredofit/backuppc"
+      "description": "Wait for the final BackupPC releases, upstream publishes rc tags",
+      "matchPackageNames": ["backuppc/backuppc", "backuppc/backuppc-xs", "backuppc/rsync-bpc"],
+      "allowedVersions": "!/(rc|beta)/i"
     }
   ]
 }
