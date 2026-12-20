@@ -47,7 +47,7 @@
         },
         "auth_pass": {
             "type": "string",
-            "description": "Password for the authentication"
+            "description": "Password for the authentication. In basic mode, an empty value keeps the stored password"
         },
         "auth_user": {
             "type": "string",

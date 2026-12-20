@@ -22,7 +22,6 @@ config["host"] = os.getenv("TRAEFIK_HOST","")
 config["lets_encrypt"] = os.getenv("TRAEFIK_LETS_ENCRYPT") == "True"
 config["ldap_domain"] = os.getenv("LDAP_DOMAIN","")
 config["auth_user"] = os.getenv("AUTH_USER","")
-config["auth_pass"] = os.getenv("AUTH_PASS","")
 config["admin_group"] = os.getenv("ADMIN_GROUP","")
 config["admin_email"] = os.getenv("ADMIN_EMAIL","")
 config["backup_pool"] = os.getenv("BACKUP_POOL") == "True"

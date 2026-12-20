@@ -19,6 +19,8 @@ Restart=always
 TimeoutStopSec=70
 TimeoutStartSec=300
 ExecStartPre=/bin/rm -f %t/backuppc-app.pid %t/backuppc-app.ctr-id
+# Podman fails on a missing env file
+ExecStartPre=/bin/sh -c 'umask 077; mkdir -p secrets; touch secrets/auth.env'
 ExecStartPre=-/usr/local/bin/runagent discover-smarthost
 ExecStartPre=/usr/local/bin/runagent discover-ldap
 ExecStartPre=/usr/local/bin/runagent expand-configuration
@@ -32,7 +34,7 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/backuppc-app.pid \
     --volume logs:/www/logs:z \
     --env AUTH_METHOD \
     --env AUTH_USER \
-    --env AUTH_PASS \
+    --env-file=%S/state/secrets/auth.env \
     --env LDAP_* \
     --env SMTP_* \
     --env BPC_ADMIN_USERS \

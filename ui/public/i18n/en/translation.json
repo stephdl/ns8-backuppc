@@ -23,14 +23,24 @@
     "backuppc_webapp": "backuppc webapp",
     "not_configured": "Not configured",
     "open_webapp": "Open backuppc",
-    "configure": "Configure"
+    "configure": "Configure",
+    "disk": "Pool disk",
+    "disk_used": "{percent}% used",
+    "disk_detail": "{used} used, {free} free",
+    "disk_mount": "On {mount}",
+    "disk_default_storage": "On the default storage",
+    "disk_almost_full_title": "The pool disk is almost full",
+    "disk_almost_full_description": "{percent}% of the disk is used. When the disk is full, BackupPC cannot back up the hosts any more. Free some space or add disk space.",
+    "failed_services": "Failed services",
+    "all_services_running": "All services are running",
+    "search_images": "Search images",
+    "search_volumes": "Search volumes"
   },
   "settings": {
     "title": "Settings",
     "configure_instance": "Configure {instance}",
     "save": "Save",
-    "backuppc_fqdn": "backuppc hostname (FQDN)",
-    "lets_encrypt": "Request LE Certificate",
+    "backuppc_fqdn": "BackupPC hostname (FQDN)",
     "backup_pool": "Back up the BackupPC pool",
     "backup_pool_helper": "Adds the BackupPC pool to the cluster backup. The pool can be very big. BackupPC stops during the cluster backup and starts again after it.",
     "enabled": "Enabled",
@@ -41,15 +51,22 @@
     "domain_already_used_in_traefik": "Domain already used in traefik",
     "host_pattern": "Must be a valid fully qualified domain name",
     "host_format": "Must be a valid fully qualified domain name",
-    "user_domains_list": "User domains list",
-    "choose_user_domain": "Choose LDAP or basic authentication",
-    "choose_the_user_domain_to_use": "You can decide to use a LDAP based authentication or a basic authentication for just one administrator",
+    "user_domains_list": "User domain",
+    "choose_user_domain": "Choose a user domain or basic authentication",
+    "choose_the_user_domain_to_use": "Users of an LDAP user domain log in with their own account. Basic authentication gives one single administrator account.",
     "auth_username": "Username",
     "auth_password": "Password",
     "basic_authentication": "Basic authentication",
     "admin_group": "Administrators group",
-    "admin_group_helper": "Members of this group are BackupPC administrators. Leave it empty to keep the legacy administrator account. Members refresh every hour and when the service restarts.",
-    "admin_group_string_lte": "Must be 256 characters or less"
+    "admin_group_helper": "Members of this group are BackupPC administrators. Leave empty to keep the legacy administrator account.",
+    "admin_group_string_lte": "Must be 256 characters or less",
+    "auth_password_keep_helper": "Leave empty to keep the current password",
+    "web_access_title": "Web access",
+    "authentication_title": "Authentication",
+    "backuppc_fqdn_helper": "The web interface of BackupPC answers on this name.",
+    "admin_group_tooltip": "The group members are read again every hour and when BackupPC restarts.",
+    "auth_username_helper": "This account is the only BackupPC administrator.",
+    "auth_password_helper": "At least 8 characters."
   },
   "about": {
     "title": "About"
@@ -65,7 +82,8 @@
     "get-name": "Get name",
     "list-backup-repositories": "List backup repositories",
     "list-backups": "List backups",
-    "list-installed-modules": "List installed modules"
+    "list-installed-modules": "List installed modules",
+    "get-health": "Get health"
   },
   "error": {
     "error": "Error",

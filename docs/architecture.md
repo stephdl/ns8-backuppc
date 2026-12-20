@@ -96,16 +96,18 @@ The module keeps its settings in `state/environment`. The main keys:
 | `TRAEFIK_HTTP2HTTPS` | configure-module | Always `True` |
 | `LDAP_DOMAIN` | configure-module | The user domain, or `basic` |
 | `AUTH_METHOD` | configure-module | `BASIC` or `LDAP` |
-| `AUTH_USER`, `AUTH_PASS` | configure-module | The basic user |
+| `AUTH_USER` | configure-module | The basic user |
 | `ADMIN_GROUP` | configure-module | Admin group. Read by `discover-ldap`, not passed to the container |
 | `ADMIN_EMAIL` | configure-module | Address of the alerts |
 | `BACKUP_POOL` | configure-module | `True` puts the `data` volume in the cluster backup. Missing means off. Not passed to the container |
 | `BACKUPPC_APP_IMAGE` | NS8 | Image of the container |
 | `TCP_PORT` | NS8 | Local port of Traefik's route |
 
+The basic password is not in the environment, which the core copies to Redis. `configure-module` writes it to `state/secrets/auth.env` (`AUTH_PASS=...`, mode 0600, directory 0700). `state-include.conf` lists `state/secrets`, so the cluster backup holds it. Restore and clone bring the file back, then `configure-module` reads it.
+
 Other files in `state/`, written by the helpers: `smarthost.env`, `discovery_ldap.env` and `timezone.env`.
 
-The unit `backuppc-app.service` passes these variables to the container: `AUTH_METHOD`, `AUTH_USER`, `AUTH_PASS`, `LDAP_*`, `SMTP_*`, `BPC_ADMIN_USERS`, `ADMIN_EMAIL` and `TZ`.
+The unit `backuppc-app.service` passes these variables to the container: `AUTH_METHOD`, `AUTH_USER`, `LDAP_*`, `SMTP_*`, `BPC_ADMIN_USERS`, `ADMIN_EMAIL` and `TZ`. `AUTH_PASS` comes from `--env-file=state/secrets/auth.env`. An `ExecStartPre` creates an empty file when it is missing, because podman fails on a missing env file.
 
 The `LDAP_*` variables come from `discover-ldap`: `LDAP_HOST`, `LDAP_BIND_DN`, `LDAP_BIND_PW`, `LDAP_BASE_DN`, `LDAP_ATTRIBUTE` and `LDAP_SCOPE`. The `SMTP_*` variables come from `discover-smarthost`.
 
@@ -127,7 +129,8 @@ Before `backuppc-app.service` starts the container, it runs `discover-smarthost`
 | Action | What it does |
 |---|---|
 | `configure-module` | Checks that the host name is free in Traefik. Writes the environment. Binds the user domain. Sets the Traefik route (always with HTTPS redirect). Enables and restarts `backuppc.service`, enables the admin timer. |
-| `get-configuration` | Returns the settings and the list of user domains. |
+| `get-configuration` | Returns the settings and the list of user domains. It never returns `auth_pass`. |
+| `get-health` | Returns the usage of the disk that holds the `data` volume, default storage or an additional volume. `disk` holds `total`, `used`, `free`, `percent` and `mount`. `mount` is the mount point of the disk, like `/mnt/data`, only for a volume on an additional disk. It is `null` for the default storage. It is `null` when the volume cannot be read. |
 | `clone-module` | Runs `configure-module` with the settings of the source instance. |
 | `restore-module` | Copies the settings from the saved environment, then runs `configure-module`. |
 | `destroy-module` | Deletes the Traefik route. |
@@ -137,6 +140,7 @@ The input of `configure-module` is checked against `validate-input.json`. The an
 `update-module.d/` runs at each update:
 
 - `05remove_old_image_env`: removes `DOCKER_BACKUPPC_IMAGE`.
+- `07move_auth_pass`: moves `AUTH_PASS` from the environment to `state/secrets/auth.env`, then removes it from the environment. It writes the file first, so a failure never loses the password. A second run does nothing.
 - `10force_https`: sets the Traefik route again, with the HTTPS redirect.
 - `20restart`: restarts the services and enables the admin timer on old installs.
 

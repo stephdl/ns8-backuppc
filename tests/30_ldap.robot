@@ -59,6 +59,15 @@ The domain admins group gives the global config
     Should Not Contain    ${page}    Only privileged users
     Should Contain    ${page}    Server
 
+Check if basic mode needs a password when none is stored
+    # The LDAP mode above stored an empty password, so there is nothing to keep
+    ${stdout}    ${stderr}    ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/configure-module --data '{"host":"${TEST_HOST}","lets_encrypt":false,"ldap_domain":"basic","auth_user":"${AUTH_USER}","auth_pass":""}'
+    ...    return_stdout=True    return_stderr=True    return_rc=True
+    Should Not Be Equal As Integers    ${rc}    0
+    ${config} =    Run task    module/${module_id}/get-configuration    {}
+    Should Be Equal    ${config}[ldap_domain]    ${LDAP_DOMAIN}
+
 The plain user sees only its host
     Add a host    ${CLIENT_HOST}    ${LDAP_USER}
     Add a host    other-client    ${LDAP_OTHER}

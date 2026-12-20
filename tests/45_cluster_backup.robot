@@ -15,9 +15,10 @@ Set the pool backup
     [Arguments]    ${enabled}
     ${config} =    Run task    module/${module_id}/get-configuration    {}
     # No comprehension here: it would not see the Robot variables
-    ${keys} =    Evaluate    ("host", "lets_encrypt", "ldap_domain", "auth_user", "auth_pass", "admin_group", "admin_email")
+    ${keys} =    Evaluate    ("host", "lets_encrypt", "ldap_domain", "auth_user", "admin_group", "admin_email")
+    # get-configuration no longer returns the password: an empty one keeps the stored one
     ${input} =    Evaluate
-    ...    json.dumps(dict(zip($keys, map($config.get, $keys)), backup_pool=$enabled))
+    ...    json.dumps(dict(zip($keys, map($config.get, $keys)), auth_pass="", backup_pool=$enabled))
     ...    modules=json
     Run task    module/${module_id}/configure-module    ${input}    decode_json=${FALSE}
     Wait Until Keyword Succeeds    90 seconds    3 seconds    Services are active
@@ -95,6 +96,9 @@ Off leaves the pool out and BackupPC running
     ${volumes} =    Volumes of the last snapshot
     Should Contain    ${volumes}    /volumes/conf
     Should Not Contain    ${volumes}    /volumes/data
+    ${listing} =    Execute Command
+    ...    runagent -m ${module_id} restic-wrapper --backup ${backup_id} ls latest
+    Should Contain    ${listing}    /state/secrets/auth.env
     Services are active
     ${after} =    App invocation
     Should Be Equal    ${after}    ${before}    BackupPC restarted during the backup

@@ -22,5 +22,6 @@
     "bug_url": "https://github.com/stephdl/dev",
     "code_url": "https://github.com/stephdl/ns8-backuppc"
   },
+  "upstream_name": "BackupPC version set automatically",
   "source": "ghcr.io/stephdl/backuppc"
 }

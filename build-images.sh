@@ -247,6 +247,12 @@ if ! buildah containers --format "{{.ContainerName}}" | grep -q nodebuilder-back
     buildah run nodebuilder-backuppc sh -c "npm install -g corepack@${corepack_version} && corepack enable"
 fi
 
+# The About page shows the upstream version: take it from backuppc_version, restore the file on exit
+cp ui/public/metadata.json ui/public/metadata.json.orig
+trap 'mv -f ui/public/metadata.json.orig ui/public/metadata.json' EXIT
+jq --arg v "${backuppc_version}" '.upstream_name |= gsub("version set automatically"; $v)' \
+    ui/public/metadata.json.orig > ui/public/metadata.json
+
 echo "Build static UI files with node..."
 buildah run \
     --workingdir=/usr/src/ui \

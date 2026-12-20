@@ -29,17 +29,17 @@ Open the module in the NS8 interface, then **Settings**. The same fields exist i
 | Back up the BackupPC pool | `backup_pool` | `true` adds the `data` volume to the cluster backup. Off by default. See [Cluster backup](#cluster-backup). A missing key keeps the stored value. |
 | Choose LDAP or basic authentication | `ldap_domain` | `basic` for one local user, or the name of a user domain for LDAP login. |
 | Username | `auth_user` | The basic user. Used only with `basic`. |
-| Password | `auth_pass` | The password of the basic user. Used only with `basic`. |
+| Password | `auth_pass` | The password of the basic user. Used only with `basic`. In basic mode, an empty value keeps the stored password. |
 | Administrators group | `admin_group` | A group of the user domain. Its members are BackupPC administrators. LDAP only. |
 | not in the page | `admin_email` | The address that receives the BackupPC alerts. |
 | not in the page | `http2https` | Ignored. Kept for old API callers. HTTP is always redirected to HTTPS. |
 
 Some points:
 
-- `host`, `lets_encrypt`, `ldap_domain`, `auth_pass` and `auth_user` are required by the API. In LDAP mode, send empty strings for `auth_user` and `auth_pass`. In basic mode, both must hold a value, or the container stops at start.
+- `host`, `lets_encrypt`, `ldap_domain`, `auth_pass` and `auth_user` are required by the API. In LDAP mode, send empty strings for `auth_user` and `auth_pass`. In basic mode, `auth_user` must hold a value. `auth_pass` must hold a value too, unless a password is already stored: an empty `auth_pass` keeps it.
 - On a new install, an absent `admin_group` becomes `domain admins`. On an existing instance, an absent key keeps the stored value. An empty string means the legacy administrators, see [Administrators](#administrators).
 - `admin_email` is not in the Settings page. Set it with the API. An empty value leaves `$Conf{EMailAdminUserName}` as it is, so it does not undo an address set before. To go back to the default, set `$Conf{EMailAdminUserName}` to `backuppc` by hand, with `runagent -m backuppc1 podman exec backuppc-app backuppc-set-conf EMailAdminUserName backuppc`. A missing key keeps the stored value.
-- The Settings page sends only `host`, `lets_encrypt`, `ldap_domain`, `auth_user`, `auth_pass`, `admin_group` and `backup_pool`. Saving it never changes `admin_email`.
+- The Settings page sends only `host`, `lets_encrypt`, `ldap_domain`, `auth_user`, `auth_pass`, `admin_group` and `backup_pool`. It never shows the stored password, and an empty field keeps it. Saving it never changes `admin_email`.
 
 Example with an LDAP user domain:
 
@@ -63,9 +63,9 @@ Read the settings back with:
 api-cli run get-configuration --agent module/backuppc1
 ```
 
-The answer also lists the user domains you can choose, in `user_domains_list`. It returns `auth_pass` as stored, so treat the output as a secret.
+The answer also lists the user domains you can choose, in `user_domains_list`. It never returns `auth_pass`.
 
-The module keeps `auth_pass` in the module environment. The cluster backup of the module therefore holds it too.
+The module keeps `auth_pass` in `state/secrets/auth.env`, mode 0600, not in the module environment or in Redis. The cluster backup of the module holds this file, so a restore keeps the basic password.
 
 ## Login: LDAP or basic
 

@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# The basic password leaves the module environment, which the core copies to
+# Redis. It goes to state/secrets/auth.env, read by backuppc-app.service.
+# The file is written first: a failure here leaves the environment untouched,
+# and a second run finds nothing left to move.
+
+import os
+import sys
+import agent
+
+if "AUTH_PASS" in os.environ:
+    secrets_dir = os.path.join(os.environ["AGENT_STATE_DIR"], "secrets")
+    auth_file = os.path.join(secrets_dir, "auth.env")
+    os.umask(0o077)
+    os.makedirs(secrets_dir, mode=0o700, exist_ok=True)
+    agent.write_envfile(auth_file + ".tmp", {"AUTH_PASS": os.environ["AUTH_PASS"]})
+    os.replace(auth_file + ".tmp", auth_file)
+    try:
+        agent.unset_env("AUTH_PASS")
+    except Exception as ex:
+        # The password is safe in the file: the next update removes the leftover
+        print(agent.SD_WARNING + f"Cannot remove AUTH_PASS from the environment: {ex}", file=sys.stderr)

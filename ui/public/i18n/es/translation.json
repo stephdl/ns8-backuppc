@@ -23,14 +23,24 @@
     "backuppc_webapp": "Aplicación web backuppc",
     "not_configured": "No configurado",
     "open_webapp": "Abrir backuppc",
-    "configure": "Configurar"
+    "configure": "Configurar",
+    "disk": "Disco del pool",
+    "disk_used": "{percent}% usado",
+    "disk_detail": "{used} usados, {free} libres",
+    "disk_mount": "En {mount}",
+    "disk_default_storage": "En el almacenamiento predeterminado",
+    "disk_almost_full_title": "El disco del pool está casi lleno",
+    "disk_almost_full_description": "El {percent}% del disco está en uso. Cuando el disco está lleno, BackupPC ya no puede respaldar los hosts. Libere espacio o añada más espacio en disco.",
+    "failed_services": "Servicios con error",
+    "all_services_running": "Todos los servicios se están ejecutando",
+    "search_images": "Buscar imágenes",
+    "search_volumes": "Buscar volúmenes"
   },
   "settings": {
     "title": "Configuraciones",
     "configure_instance": "Configurar {instance}",
     "save": "Guardar",
-    "backuppc_fqdn": "Nombre de host de backuppc (FQDN)",
-    "lets_encrypt": "Solicitar certificado LE",
+    "backuppc_fqdn": "Nombre de host de BackupPC (FQDN)",
     "backup_pool": "Respaldar el pool de BackupPC",
     "backup_pool_helper": "Añade el pool de BackupPC a la copia de seguridad del clúster. El pool puede ser muy grande. BackupPC se detiene durante la copia de seguridad del clúster y se reinicia después.",
     "enabled": "Habilitado",
@@ -41,15 +51,22 @@
     "domain_already_used_in_traefik": "Dominio ya utilizado en traefik",
     "host_pattern": "Debe ser un nombre de dominio completamente calificado válido",
     "host_format": "Debe ser un nombre de dominio completamente calificado válido",
-    "user_domains_list": "Lista de dominios de usuario",
-    "choose_user_domain": "Elegir autenticación LDAP o básica",
-    "choose_the_user_domain_to_use": "Puedes decidir usar autenticación basada en LDAP o autenticación básica para solo un administrador",
+    "user_domains_list": "Dominio de usuarios",
+    "choose_user_domain": "Elegir un dominio de usuarios o la autenticación básica",
+    "choose_the_user_domain_to_use": "Los usuarios de un dominio LDAP inician sesión con su propia cuenta. La autenticación básica da una única cuenta de administrador.",
     "auth_username": "Nombre de usuario",
     "auth_password": "Contraseña",
     "basic_authentication": "Autenticación básica",
     "admin_group": "Grupo de administradores",
-    "admin_group_helper": "Los miembros de este grupo son administradores de BackupPC. Déjelo vacío para mantener la antigua cuenta de administrador. Los miembros se actualizan cada hora y al reiniciar el servicio.",
-    "admin_group_string_lte": "Debe tener 256 caracteres como máximo"
+    "admin_group_helper": "Los miembros de este grupo son administradores de BackupPC. Déjelo vacío para conservar la cuenta de administrador heredada.",
+    "admin_group_string_lte": "Debe tener 256 caracteres como máximo",
+    "auth_password_keep_helper": "Dejar vacío para conservar la contraseña actual",
+    "web_access_title": "Acceso web",
+    "authentication_title": "Autenticación",
+    "backuppc_fqdn_helper": "La interfaz web de BackupPC responde con este nombre.",
+    "admin_group_tooltip": "Los miembros del grupo se leen de nuevo cada hora y cuando BackupPC se reinicia.",
+    "auth_username_helper": "Esta cuenta es el único administrador de BackupPC.",
+    "auth_password_helper": "Al menos 8 caracteres."
   },
   "about": {
     "title": "Acerca de"
@@ -65,7 +82,8 @@
     "get-name": "Obtener nombre",
     "list-backup-repositories": "Listar repositorios de respaldo",
     "list-backups": "Listar respaldos",
-    "list-installed-modules": "Listar módulos instalados"
+    "list-installed-modules": "Listar módulos instalados",
+    "get-health": "Obtener estado de salud"
   },
   "error": {
     "error": "Error",
