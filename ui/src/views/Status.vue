@@ -107,7 +107,18 @@
             :icon="Application32"
             :loading="loading.getStatus || loading.getConfiguration"
             class="min-height-card"
-          />
+          >
+            <template slot="content">
+              <NsButton
+                kind="ghost"
+                :icon="Restart20"
+                :disabled="loading.getStatus || !status.node"
+                @click="isShownRestartModuleModal = true"
+              >
+                {{ $t("status.restart_application") }}
+              </NsButton>
+            </template>
+          </NsInfoCard>
           <NsInfoCard
             light
             :title="installationNodeTitle"
@@ -116,7 +127,18 @@
             :icon="Chip32"
             :loading="loading.getStatus || loading.getConfiguration"
             class="min-height-card"
-          />
+          >
+            <template slot="content">
+              <NsButton
+                kind="ghost"
+                :icon="ArrowRight20"
+                :disabled="loading.getStatus || !status.node"
+                @click="goToNodeDetails"
+              >
+                {{ $t("status.go_to_node_details") }}
+              </NsButton>
+            </template>
+          </NsInfoCard>
           <NsInfoCard
             light
             :title="diskTitle"
@@ -205,30 +227,25 @@
     <!-- services -->
     <cv-row>
       <cv-column class="page-subtitle">
-        <h4>{{ $t("status.failed_services") }}</h4>
+        <h4>{{ $tc("status.services", 2) }}</h4>
       </cv-column>
     </cv-row>
-    <cv-row v-if="!loading.getStatus">
-      <cv-column v-if="!status.services.length">
+    <cv-row
+      v-if="
+        !loading.getStatus && !loading.getConfiguration && !loading.getHealth
+      "
+    >
+      <cv-column v-if="error.getStatus || !status.services.length">
         <cv-tile light>
           <NsEmptyState :title="$t('status.no_services')"> </NsEmptyState>
         </cv-tile>
       </cv-column>
-      <cv-column v-else-if="!failedServices.length">
-        <cv-tile light>
-          <NsEmptyState :title="$t('status.all_services_running')">
-            <template #pictogram>
-              <CircleCheckPictogram />
-            </template>
-          </NsEmptyState>
-        </cv-tile>
-      </cv-column>
-      <cv-column v-else>
+      <cv-column v-else-if="servicesList.length">
         <div
           class="card-grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4"
         >
           <NsSystemdServiceCard
-            v-for="service in failedServices"
+            v-for="service in servicesList"
             :key="service.name"
             light
             class="min-height-card"
@@ -237,8 +254,33 @@
             :failed="service.failed"
             :enabled="service.enabled"
             :icon="Cube32"
+            :failedLabel="$t('status.service_failed')"
+            :activeLabel="core.$t('common.active')"
+            :inactiveLabel="core.$t('common.not_active')"
+            :enabledLabel="core.$t('common.enabled')"
+            :disaledLabel="core.$t('common.disabled')"
           />
         </div>
+      </cv-column>
+      <cv-column v-else-if="error.getConfiguration">
+        <cv-tile light>
+          <NsEmptyState :title="$t('error.cannot_retrieve_configuration')">
+          </NsEmptyState>
+        </cv-tile>
+      </cv-column>
+      <cv-column v-else-if="!host">
+        <cv-tile light>
+          <NsEmptyState :title="$t('status.not_configured')"> </NsEmptyState>
+        </cv-tile>
+      </cv-column>
+      <cv-column v-else>
+        <cv-tile light>
+          <NsEmptyState :title="$t('status.all_services_running')">
+            <template #pictogram>
+              <CircleCheckPictogram />
+            </template>
+          </NsEmptyState>
+        </cv-tile>
       </cv-column>
     </cv-row>
     <cv-row v-else>
@@ -385,6 +427,12 @@
         </cv-tile>
       </cv-column>
     </cv-row>
+    <RestartModuleModal
+      :visible="isShownRestartModuleModal"
+      :node="status.node"
+      @hide="isShownRestartModuleModal = false"
+      @restarted="reloadStatus"
+    />
   </cv-grid>
 </template>
 
@@ -398,9 +446,12 @@ import {
   UtilService,
   PageTitleService,
 } from "@nethserver/ns8-ui-lib";
+import RestartModuleModal from "@/components/RestartModuleModal.vue";
+import Restart20 from "@carbon/icons-vue/es/restart/20";
 
 export default {
   name: "Status",
+  components: { RestartModuleModal },
   mixins: [
     TaskService,
     QueryParamService,
@@ -419,6 +470,9 @@ export default {
       urlCheckInterval: null,
       isRedirectChecked: false,
       redirectTimeout: 0,
+      Restart20,
+      isShownRestartModuleModal: false,
+      isRestarted: false,
       host: "",
       status: {
         instance: "",
@@ -453,9 +507,20 @@ export default {
   },
   computed: {
     ...mapState(["instanceName", "instanceLabel", "core", "appName"]),
-    failedServices() {
-      // BackupPC stops on purpose during a pool cluster backup, so only systemd failures count
-      return (this.status.services || []).filter((service) => service.failed);
+    servicesList() {
+      // right after a restart the services are still starting, so only failures count
+      const isStoppedShown = !!this.host && !this.isRestarted;
+      return this.status.services.filter((service) => {
+        // runs once an hour and is idle the rest of the time
+        if (service.name === "backuppc-admins") {
+          return service.failed;
+        }
+        // the cluster backup stops the other services and starts them again
+        return (
+          !this.health.stopped_by_backup &&
+          (service.failed || (isStoppedShown && !service.active))
+        );
+      });
     },
     i18nImagesTableColumns() {
       return this.imagesTableColumns.map((col) => this.$t(`status.${col}`));
@@ -516,6 +581,16 @@ export default {
     this.listBackupRepositories();
   },
   methods: {
+    goToNodeDetails() {
+      if (this.status && this.status.node) {
+        this.core.$router.push(`/nodes/${this.status.node}`);
+      }
+    },
+    reloadStatus() {
+      this.isRestarted = true;
+      this.getStatus();
+      this.getHealth();
+    },
     byteFormat(value) {
       return this.$options.filters.byteFormat(value);
     },

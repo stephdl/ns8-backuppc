@@ -31,10 +31,13 @@
     "disk_default_storage": "On the default storage",
     "disk_almost_full_title": "The pool disk is almost full",
     "disk_almost_full_description": "{percent}% of the disk is used. When the disk is full, BackupPC cannot back up the hosts any more. Free some space or add disk space.",
-    "failed_services": "Failed services",
     "all_services_running": "All services are running",
     "search_images": "Search images",
-    "search_volumes": "Search volumes"
+    "search_volumes": "Search volumes",
+    "restart_application": "Restart application",
+    "restart_module_warning": "Are you sure you want to restart {name}? The service will be briefly unavailable during the restart.",
+    "go_to_node_details": "Go to node details",
+    "service_failed": "Failed"
   },
   "settings": {
     "title": "Settings",
@@ -83,7 +86,8 @@
     "list-backup-repositories": "List backup repositories",
     "list-backups": "List backups",
     "list-installed-modules": "List installed modules",
-    "get-health": "Get health"
+    "get-health": "Get health",
+    "restart-module": "Restart module"
   },
   "error": {
     "error": "Error",

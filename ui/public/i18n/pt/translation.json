@@ -31,10 +31,13 @@
     "disk_default_storage": "No armazenamento predefinido",
     "disk_almost_full_title": "O disco do pool está quase cheio",
     "disk_almost_full_description": "{percent}% do disco está em uso. Quando o disco está cheio, o BackupPC não consegue mais fazer cópias de segurança dos anfitriões. Liberte espaço ou adicione espaço em disco.",
-    "failed_services": "Serviços com falha",
     "all_services_running": "Todos os serviços estão em execução",
     "search_images": "Pesquisar imagens",
-    "search_volumes": "Pesquisar volumes"
+    "search_volumes": "Pesquisar volumes",
+    "restart_application": "Reiniciar a aplicação",
+    "restart_module_warning": "Tem a certeza de que quer reiniciar {name}? O serviço ficará indisponível durante alguns instantes.",
+    "go_to_node_details": "Ver os detalhes do nó",
+    "service_failed": "Falhou"
   },
   "settings": {
     "title": "Configurações",
@@ -83,7 +86,8 @@
     "list-backup-repositories": "Listar repositórios de backup",
     "list-backups": "Listar backups",
     "list-installed-modules": "Listar módulos instalados",
-    "get-health": "Obter estado de saúde"
+    "get-health": "Obter estado de saúde",
+    "restart-module": "Reiniciar o módulo"
   },
   "error": {
     "error": "Erro",

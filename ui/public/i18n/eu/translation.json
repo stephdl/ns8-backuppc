@@ -31,10 +31,13 @@
     "disk_default_storage": "Biltegiratze lehenetsian",
     "disk_almost_full_title": "Pool-aren diskoa ia beteta dago",
     "disk_almost_full_description": "Diskoaren % {percent} erabilita dago. Diskoa beteta dagoenean, BackupPC-k ezin ditu ostalariak babeskopiatu. Egin tokia edo gehitu disko-espazioa.",
-    "failed_services": "Huts egin duten zerbitzuak",
     "all_services_running": "Zerbitzu guztiak martxan daude",
     "search_images": "Bilatu irudiak",
-    "search_volumes": "Bilatu bolumenak"
+    "search_volumes": "Bilatu bolumenak",
+    "restart_application": "Berrabiarazi aplikazioa",
+    "restart_module_warning": "Ziur {name} berrabiarazi nahi duzula? Zerbitzua une batez ez da erabilgarri egongo.",
+    "go_to_node_details": "Joan nodoaren xehetasunetara",
+    "service_failed": "Huts egin du"
   },
   "settings": {
     "title": "Ezarpenak",
@@ -83,7 +86,8 @@
     "list-backup-repositories": "Backup biltegiak zerrendatu",
     "list-backups": "Backup-ak zerrendatu",
     "list-installed-modules": "Instalatutako modulua zerrendatu",
-    "get-health": "Lortu osasun-egoera"
+    "get-health": "Lortu osasun-egoera",
+    "restart-module": "Berrabiarazi modulua"
   },
   "error": {
     "error": "Errorea",

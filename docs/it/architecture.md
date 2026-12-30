@@ -132,7 +132,7 @@ Prima che `backuppc-app.service` avvii il container, esegue `discover-smarthost`
 |---|---|
 | `configure-module` | Controlla che il nome host sia libero in Traefik. Scrive l'ambiente. Collega il dominio utenti. Imposta la rotta Traefik (sempre con reindirizzamento HTTPS). Abilita e riavvia `backuppc.service`, abilita il timer degli amministratori. |
 | `get-configuration` | Restituisce le impostazioni e l'elenco dei domini utenti. Non restituisce mai `auth_pass`. |
-| `get-health` | Restituisce l'utilizzo del disco che contiene il volume `data`, sullo storage predefinito o su un volume aggiuntivo. `disk` contiene `total`, `used`, `free`, `percent` e `mount`. `mount` è il punto di montaggio del disco, come `/mnt/data`, solo per un volume su un disco aggiuntivo. È `null` per lo storage predefinito. È `null` quando il volume non si può leggere. |
+| `get-health` | Restituisce l'utilizzo del disco che contiene il volume `data`, sullo storage predefinito o su un volume aggiuntivo. `disk` contiene `total`, `used`, `free`, `percent` e `mount`. `mount` è il punto di montaggio del disco, come `/mnt/data`, solo per un volume su un disco aggiuntivo. È `null` per lo storage predefinito. È `null` quando il volume non si può leggere. `stopped_by_backup` è `true` finché il backup del cluster tiene fermo BackupPC. |
 | `clone-module` | Esegue `configure-module` con le impostazioni dell'istanza di origine. |
 | `restore-module` | Copia le impostazioni dall'ambiente salvato, poi esegue `configure-module`. |
 | `destroy-module` | Elimina la rotta Traefik. |
