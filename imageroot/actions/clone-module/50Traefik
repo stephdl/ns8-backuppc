@@ -9,7 +9,8 @@ import agent
 import os
 
 data = {
-    "lets_encrypt": os.environ["TRAEFIK_LETS_ENCRYPT"] == "True",
+    # Off in a copy: the DNS may still point to the other node
+    "lets_encrypt": False,
     "host": os.environ["TRAEFIK_HOST"],
     "http2https": True,
     "ldap_domain": os.environ["LDAP_DOMAIN"],

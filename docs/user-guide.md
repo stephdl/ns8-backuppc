@@ -1,5 +1,7 @@
 # User guide
 
+**English** · [Français](fr/user-guide.md) · [Español](es/user-guide.md) · [Italiano](it/user-guide.md) · [Deutsch](de/user-guide.md)
+
 This guide is for the person who owns a computer saved by BackupPC. Your administrator gives you the address of the server, for example `https://backuppc.example.org`, and your login.
 
 BackupPC saves your computer by itself, at the times the administrator chose. You can also start a backup by hand, look at your saved files, and get them back. You see only your own computers. Nobody else sees them, except the administrators.
