@@ -31,10 +31,13 @@
     "disk_default_storage": "Auf dem Standardspeicher",
     "disk_almost_full_title": "Die Pool-Festplatte ist fast voll",
     "disk_almost_full_description": "{percent}% der Festplatte sind belegt. Wenn die Festplatte voll ist, kann BackupPC die Hosts nicht mehr sichern. Geben Sie Speicherplatz frei oder fügen Sie Speicherplatz hinzu.",
-    "failed_services": "Fehlgeschlagene Dienste",
     "all_services_running": "Alle Dienste laufen",
     "search_images": "Images suchen",
-    "search_volumes": "Volumes suchen"
+    "search_volumes": "Volumes suchen",
+    "restart_application": "Anwendung neu starten",
+    "restart_module_warning": "Möchten Sie {name} wirklich neu starten? Der Dienst ist während des Neustarts kurz nicht verfügbar.",
+    "go_to_node_details": "Zu den Knotendetails",
+    "service_failed": "Fehlgeschlagen"
   },
   "settings": {
     "title": "Einstellungen",
@@ -83,7 +86,8 @@
     "list-backup-repositories": "Backup-Repositories auflisten",
     "list-backups": "Backups auflisten",
     "list-installed-modules": "Installierte Module auflisten",
-    "get-health": "Zustand abrufen"
+    "get-health": "Zustand abrufen",
+    "restart-module": "Modul neu starten"
   },
   "error": {
     "error": "Fehler",

@@ -31,10 +31,13 @@
     "disk_default_storage": "Sur le stockage par défaut",
     "disk_almost_full_title": "Le disque du pool est presque plein",
     "disk_almost_full_description": "{percent}% du disque est utilisé. Quand le disque est plein, BackupPC ne peut plus sauvegarder les hôtes. Libérez de l'espace ou ajoutez de l'espace disque.",
-    "failed_services": "Services en échec",
     "all_services_running": "Tous les services sont en cours d'exécution",
     "search_images": "Rechercher des images",
-    "search_volumes": "Rechercher des volumes"
+    "search_volumes": "Rechercher des volumes",
+    "restart_application": "Redémarrer l'application",
+    "restart_module_warning": "Voulez-vous vraiment redémarrer {name} ? Le service sera brièvement indisponible pendant le redémarrage.",
+    "go_to_node_details": "Voir les détails du nœud",
+    "service_failed": "En échec"
   },
   "settings": {
     "title": "Paramètres",
@@ -83,7 +86,8 @@
     "list-backup-repositories": "Lister les dépôts de sauvegarde",
     "list-backups": "Lister les sauvegardes",
     "list-installed-modules": "Lister les modules installés",
-    "get-health": "Obtenir l'état de santé"
+    "get-health": "Obtenir l'état de santé",
+    "restart-module": "Redémarrer le module"
   },
   "error": {
     "error": "Erreur",

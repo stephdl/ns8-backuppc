@@ -31,10 +31,13 @@
     "disk_default_storage": "En el almacenamiento predeterminado",
     "disk_almost_full_title": "El disco del pool está casi lleno",
     "disk_almost_full_description": "El {percent}% del disco está en uso. Cuando el disco está lleno, BackupPC ya no puede respaldar los hosts. Libere espacio o añada más espacio en disco.",
-    "failed_services": "Servicios con error",
     "all_services_running": "Todos los servicios se están ejecutando",
     "search_images": "Buscar imágenes",
-    "search_volumes": "Buscar volúmenes"
+    "search_volumes": "Buscar volúmenes",
+    "restart_application": "Reiniciar la aplicación",
+    "restart_module_warning": "¿Seguro que quiere reiniciar {name}? El servicio no estará disponible durante unos instantes.",
+    "go_to_node_details": "Ir a los detalles del nodo",
+    "service_failed": "Con fallos"
   },
   "settings": {
     "title": "Configuraciones",
@@ -83,7 +86,8 @@
     "list-backup-repositories": "Listar repositorios de respaldo",
     "list-backups": "Listar respaldos",
     "list-installed-modules": "Listar módulos instalados",
-    "get-health": "Obtener estado de salud"
+    "get-health": "Obtener estado de salud",
+    "restart-module": "Reiniciar el módulo"
   },
   "error": {
     "error": "Error",
