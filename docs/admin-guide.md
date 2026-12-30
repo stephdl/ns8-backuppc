@@ -1,5 +1,7 @@
 # Admin guide
 
+**English** · [Français](fr/admin-guide.md) · [Español](es/admin-guide.md) · [Italiano](it/admin-guide.md) · [Deutsch](de/admin-guide.md)
+
 This guide is for the NS8 administrator who runs the module and adds computers to it. For the daily use of the web interface, see the [user guide](user-guide.md). For how it works inside, see the [architecture](architecture.md).
 
 ## Install
@@ -24,10 +26,10 @@ Open the module in the NS8 interface, then **Settings**. The same fields exist i
 
 | Settings label | API field | Meaning |
 |---|---|---|
-| backuppc hostname (FQDN) | `host` | Fully qualified name of the web interface, for example `backuppc.example.org`. It must contain a dot. The action fails with `domain_already_used_in_traefik` when another route uses it. |
-| Request LE Certificate | `lets_encrypt` | `true` asks for a Let's Encrypt certificate. It needs a public name that points to the node. |
+| BackupPC hostname (FQDN) | `host` | Fully qualified name of the web interface, for example `backuppc.example.org`. It must contain a dot. The action fails with `domain_already_used_in_traefik` when another route uses it. |
+| Request a Let's Encrypt certificate | `lets_encrypt` | `true` asks for a Let's Encrypt certificate. It needs a public name that points to the node. |
 | Back up the BackupPC pool | `backup_pool` | `true` adds the `data` volume to the cluster backup. Off by default. See [Cluster backup](#cluster-backup). A missing key keeps the stored value. |
-| Choose LDAP or basic authentication | `ldap_domain` | `basic` for one local user, or the name of a user domain for LDAP login. |
+| Choose a user domain or basic authentication | `ldap_domain` | `basic` for one local user, or the name of a user domain for LDAP login. |
 | Username | `auth_user` | The basic user. Used only with `basic`. |
 | Password | `auth_pass` | The password of the basic user. Used only with `basic`. In basic mode, an empty value keeps the stored password. |
 | Administrators group | `admin_group` | A group of the user domain. Its members are BackupPC administrators. LDAP only. |

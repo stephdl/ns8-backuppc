@@ -1,5 +1,7 @@
 # ns8-backuppc
 
+**English** · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Deutsch](README.de.md)
+
 A [BackupPC](https://backuppc.github.io/backuppc/) server for [NethServer 8](https://github.com/NethServer/ns8-core).
 BackupPC backs up your Linux, Windows and macOS computers over the network, with rsync over SSH, SMB or rsyncd.
 It stores each file once, compresses it, and offers a web interface to browse and restore.
@@ -78,11 +80,9 @@ Add `RUN_UI_TESTS=true` to also run the cases tagged `ui`. They capture the modu
 
 `build-images.sh` also runs a smoke test with podman before it builds the module image. It starts the container and checks the login, the administrator list, the mail setup, a restart after a kill, and a local backup and restore with a checksum. A failed check stops the build.
 
-## UI translation
+## Translations
 
-Translated with [Weblate](https://hosted.weblate.org/projects/ns8/).
-
-To set up the translation process:
-
-- add the [GitHub Weblate app](https://docs.weblate.org/en/latest/admin/continuous.html#github-setup) to your repository
-- add your repository to [hosted.weblate.org](https://hosted.weblate.org) or ask a NethServer developer to add it to the ns8 Weblate project
+The UI is translated into English, French, Italian, German, Spanish, Portuguese, Brazilian
+Portuguese, Basque and Arabic, in `ui/public/i18n/<lang>/translation.json`. This README and the
+pages of `docs/` are translated into French, Spanish, Italian and German, in `README.<lang>.md`
+and `docs/<lang>/`.
