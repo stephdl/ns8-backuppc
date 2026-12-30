@@ -132,7 +132,7 @@ Antes de que `backuppc-app.service` arranque el contenedor, ejecuta `discover-sm
 |---|---|
 | `configure-module` | Comprueba que el nombre de host está libre en Traefik. Escribe el entorno. Vincula el dominio de usuarios. Define la ruta de Traefik (siempre con redirección a HTTPS). Habilita y reinicia `backuppc.service`, habilita el temporizador de administradores. |
 | `get-configuration` | Devuelve la configuración y la lista de dominios de usuarios. Nunca devuelve `auth_pass`. |
-| `get-health` | Devuelve el uso del disco que contiene el volumen `data`, en el almacenamiento predeterminado o en un volumen adicional. `disk` contiene `total`, `used`, `free`, `percent` y `mount`. `mount` es el punto de montaje del disco, como `/mnt/data`, solo para un volumen en un disco adicional. Es `null` para el almacenamiento predeterminado. Es `null` cuando el volumen no se puede leer. |
+| `get-health` | Devuelve el uso del disco que contiene el volumen `data`, en el almacenamiento predeterminado o en un volumen adicional. `disk` contiene `total`, `used`, `free`, `percent` y `mount`. `mount` es el punto de montaje del disco, como `/mnt/data`, solo para un volumen en un disco adicional. Es `null` para el almacenamiento predeterminado. Es `null` cuando el volumen no se puede leer. `stopped_by_backup` es `true` mientras la copia de seguridad del clúster mantiene BackupPC detenido. |
 | `clone-module` | Ejecuta `configure-module` con la configuración de la instancia de origen. |
 | `restore-module` | Copia la configuración del entorno guardado y después ejecuta `configure-module`. |
 | `destroy-module` | Elimina la ruta de Traefik. |

@@ -132,7 +132,7 @@ Bevor `backuppc-app.service` den Container startet, führt sie `discover-smartho
 |---|---|
 | `configure-module` | Prüft, ob der Hostname in Traefik frei ist. Schreibt die Umgebung. Bindet die Benutzerdomäne. Setzt die Traefik-Route (immer mit HTTPS-Umleitung). Aktiviert und startet `backuppc.service` neu, aktiviert den Administratoren-Timer. |
 | `get-configuration` | Gibt die Einstellungen und die Liste der Benutzerdomänen zurück. `auth_pass` gibt sie nie zurück. |
-| `get-health` | Gibt die Belegung der Festplatte zurück, auf der das Volume `data` liegt, Standardspeicher oder zusätzliches Volume. `disk` enthält `total`, `used`, `free`, `percent` und `mount`. `mount` ist der Einhängepunkt der Festplatte, etwa `/mnt/data`, nur bei einem Volume auf einer zusätzlichen Festplatte. Beim Standardspeicher ist er `null`. Er ist `null`, wenn das Volume nicht gelesen werden kann. |
+| `get-health` | Gibt die Belegung der Festplatte zurück, auf der das Volume `data` liegt, Standardspeicher oder zusätzliches Volume. `disk` enthält `total`, `used`, `free`, `percent` und `mount`. `mount` ist der Einhängepunkt der Festplatte, etwa `/mnt/data`, nur bei einem Volume auf einer zusätzlichen Festplatte. Beim Standardspeicher ist er `null`. Er ist `null`, wenn das Volume nicht gelesen werden kann. `stopped_by_backup` ist `true`, solange das Cluster-Backup BackupPC angehalten hat. |
 | `clone-module` | Führt `configure-module` mit den Einstellungen der Quellinstanz aus. |
 | `restore-module` | Kopiert die Einstellungen aus der gespeicherten Umgebung und führt dann `configure-module` aus. |
 | `destroy-module` | Löscht die Traefik-Route. |

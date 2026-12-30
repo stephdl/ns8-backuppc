@@ -49,6 +49,7 @@ Check if get-health reports the data volume
     # null on the default storage, a mount point on an additional volume
     Dictionary Should Contain Key    ${health}[disk]    mount
     Should Be True    0 <= ${health}[disk][percent] <= 100
+    Should Not Be True    ${health}[stopped_by_backup]
 
 Check if the old http2https input is still accepted
     # HTTPS is always forced now, whatever an old client still sends

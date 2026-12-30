@@ -132,7 +132,7 @@ Avant que `backuppc-app.service` ne démarre le conteneur, elle exécute `discov
 |---|---|
 | `configure-module` | Vérifie que le nom d'hôte est libre dans Traefik. Écrit l'environnement. Lie le domaine utilisateur. Crée la route Traefik (toujours avec la redirection HTTPS). Active et redémarre `backuppc.service`, active la minuterie des administrateurs. |
 | `get-configuration` | Renvoie les paramètres et la liste des domaines utilisateur. Elle ne renvoie jamais `auth_pass`. |
-| `get-health` | Renvoie l'occupation du disque qui contient le volume `data`, stockage par défaut ou volume additionnel. `disk` contient `total`, `used`, `free`, `percent` et `mount`. `mount` est le point de montage du disque, du type `/mnt/data`, seulement pour un volume sur un disque additionnel. Il vaut `null` pour le stockage par défaut. Il vaut `null` quand le volume ne peut pas être lu. |
+| `get-health` | Renvoie l'occupation du disque qui contient le volume `data`, stockage par défaut ou volume additionnel. `disk` contient `total`, `used`, `free`, `percent` et `mount`. `mount` est le point de montage du disque, du type `/mnt/data`, seulement pour un volume sur un disque additionnel. Il vaut `null` pour le stockage par défaut. Il vaut `null` quand le volume ne peut pas être lu. `stopped_by_backup` vaut `true` tant que la sauvegarde du cluster garde BackupPC arrêté. |
 | `clone-module` | Exécute `configure-module` avec les paramètres de l'instance source. |
 | `restore-module` | Copie les paramètres depuis l'environnement sauvegardé, puis exécute `configure-module`. |
 | `destroy-module` | Supprime la route Traefik. |
