@@ -82,7 +82,6 @@ Aggiungere `RUN_UI_TESTS=true` per eseguire anche i casi con il tag `ui`. Questi
 
 ## Traduzioni
 
-L'interfaccia è tradotta in inglese, francese, italiano, tedesco, spagnolo, portoghese,
-portoghese brasiliano, basco e arabo, in `ui/public/i18n/<lang>/translation.json`. Questo
-README e le pagine di `docs/` sono tradotti in francese, spagnolo, italiano e tedesco, in
-`README.<lang>.md` e `docs/<lang>/`.
+L'interfaccia è tradotta in inglese, francese, italiano, tedesco, spagnolo, portoghese, basco e
+arabo, in `ui/public/i18n/<lang>/translation.json`. Questo README e le pagine di `docs/` sono
+tradotti in francese, spagnolo, italiano e tedesco, in `README.<lang>.md` e `docs/<lang>/`.

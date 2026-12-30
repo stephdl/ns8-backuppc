@@ -83,7 +83,6 @@ Fügen Sie `RUN_UI_TESTS=true` hinzu, um auch die mit `ui` markierten Testfälle
 ## Übersetzungen
 
 Die Benutzeroberfläche ist ins Englische, Französische, Italienische, Deutsche, Spanische,
-Portugiesische, brasilianische Portugiesisch, Baskische und Arabische übersetzt, in
-`ui/public/i18n/<lang>/translation.json`. Diese README und die Seiten in `docs/` sind ins
-Französische, Spanische, Italienische und Deutsche übersetzt, in `README.<lang>.md` und
-`docs/<lang>/`.
+Portugiesische, Baskische und Arabische übersetzt, in `ui/public/i18n/<lang>/translation.json`.
+Diese README und die Seiten in `docs/` sind ins Französische, Spanische, Italienische und
+Deutsche übersetzt, in `README.<lang>.md` und `docs/<lang>/`.
