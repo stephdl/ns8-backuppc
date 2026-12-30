@@ -155,6 +155,8 @@ Se si ripristina su un nodo in cui l'istanza originale è ancora in esecuzione, 
 
 Attivare l'opzione del pool, o salvare il volume `data` con un altro strumento, se serve lo storico dopo la perdita del disco.
 
+Un ripristino, una clonazione e uno spostamento disattivano Let's Encrypt, perché il DNS potrebbe puntare ancora al vecchio nodo. Riattivarlo nelle Impostazioni quando il nome host punta a quello nuovo.
+
 ## Aggiornamento
 
 Aggiornare dal Software center, oppure con `update-module`. L'aggiornamento:

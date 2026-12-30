@@ -155,6 +155,8 @@ Wenn Sie auf einem Knoten wiederherstellen, auf dem die ursprüngliche Instanz n
 
 Schalten Sie die Pool-Option ein, oder sichern Sie das Volume `data` mit einem anderen Werkzeug, wenn Sie den Verlauf nach einem Verlust der Festplatte benötigen.
 
+Eine Wiederherstellung, ein Klon und eine Verschiebung deaktivieren Let's Encrypt, weil das DNS möglicherweise noch auf den alten Knoten zeigt. Aktivieren Sie es in den Einstellungen wieder, wenn der Hostname auf den neuen Knoten zeigt.
+
 ## Aktualisierung
 
 Aktualisieren Sie über das SoftwareCenter oder mit `update-module`. Die Aktualisierung:

@@ -155,6 +155,8 @@ When you restore on a node where the original instance still runs, the new insta
 
 Turn the pool option on, or back up the `data` volume with another tool, if you need the history after a loss of the disk.
 
+A restore, a clone and a move turn Let's Encrypt off, because the DNS may still point to the old node. Turn it on again in Settings when the host name points to the new one.
+
 ## Update
 
 Update from the Software center, or with `update-module`. The update:

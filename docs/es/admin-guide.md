@@ -155,6 +155,8 @@ Cuando restaura en un nodo donde la instancia original sigue en ejecución, la n
 
 Active la opción del pool, o haga una copia del volumen `data` con otra herramienta, si necesita el historial después de perder el disco.
 
+Una restauración, una clonación y un traslado desactivan Let's Encrypt, porque el DNS puede seguir apuntando al nodo antiguo. Actívelo de nuevo en Configuraciones cuando el nombre de host apunte al nuevo.
+
 ## Actualización
 
 Actualice desde el Centro de Software, o con `update-module`. La actualización:

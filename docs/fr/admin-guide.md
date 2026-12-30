@@ -155,6 +155,8 @@ Quand vous restaurez sur un nœud où l'instance d'origine tourne encore, la nou
 
 Activez l'option du pool, ou sauvegardez le volume `data` avec un autre outil, si vous avez besoin de l'historique après la perte du disque.
 
+Une restauration, un clonage et un déplacement désactivent Let's Encrypt, parce que le DNS peut encore pointer vers l'ancien nœud. Réactivez-le dans les Paramètres quand le nom d'hôte pointe vers le nouveau.
+
 ## Mise à jour
 
 Mettez à jour depuis le Software center (centre des logiciels), ou avec `update-module`. La mise à jour :
